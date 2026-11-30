@@ -60,6 +60,8 @@ public class Receipt {
 
     }
 
+    // Getters & Setters
+
     public Customer getCustomer() {
         return customer;
     }
