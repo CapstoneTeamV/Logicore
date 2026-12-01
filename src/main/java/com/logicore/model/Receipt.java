@@ -2,6 +2,7 @@ package com.logicore.model;
 
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Scanner;
 
 // κλάση παραλάβής παραγγελίας
 
@@ -10,6 +11,7 @@ public class Receipt {
     // temporary, must be replaced by database
     private static int id_counter = 0;
 
+    // NOT FINAL!
     private int receiptID;
     private String receiptCode;
 
@@ -24,18 +26,11 @@ public class Receipt {
 
     private ReceiptStatus.Status status;
 
+    // NOT FINAL!
     private ZonedDateTime announcedAt;
     private ZonedDateTime receivedAt;
 
     private ArrayList<Pallet> pallets;
-
-    public int getReceiptId() {
-        return receiptID;
-    }
-
-    public String getReceiptCode() {
-        return receiptCode;
-    }
 
     // constructor
 
@@ -44,23 +39,89 @@ public class Receipt {
 
         this.creator = creator;
         this.customer = customer;
-        
+
         this.announcedAt = ZonedDateTime.now();
         this.status = ReceiptStatus.Status.ANNOUNCED;
     }
 
-    // need Palette constructor
-    public void addPallet(Pallet pallet) {
-        pallets.add(pallet);
+    // public void addPallet(Pallet pallet) {
+    // pallets.add(pallet);
+    // }
+
+    // Βοηθητικές συναρτήσεις για επικύρωση string & int (να μπουν σε βοηθητική
+    // κλάση για να τις έχουν πρόσβαση εύκολα όλοι)
+
+    public static int readInteger(String prompt, int minimum, int maximum) {
+        Scanner in = new Scanner(System.in);
+        int integer;
+        while (true) {
+            System.out.println(prompt);
+            integer = in.nextInt();
+            if (minimum != 0 && integer < minimum) {
+                System.out.println("Minimum: " + minimum);
+                continue;
+            }
+            if (maximum != 0 && integer > maximum) {
+                System.out.println("Maximum: " + maximum);
+                continue;
+            }
+            break;
+        }
+
+        in.close();
+        return integer;
+    }
+
+    public static String readString(String prompt, int minLength) {
+        Scanner in = new Scanner(System.in);
+        String string;
+        while (true) {
+            System.out.println(prompt);
+            string = in.nextLine().trim();
+            if (string.length() > minLength)
+                break;
+            System.out.println("Minimum: " + minLength + "characters!");
+        }
+
+        in.close();
+        return string;
+    }
+
+    public static boolean readBoolean(String prompt) {
+        Scanner in = new Scanner(System.in);
+        System.out.println(prompt);
+        in.close();
+        return in.nextBoolean();
     }
 
     // παραλαβή παραγγελίας
 
-    public void ReceiveReceipt() {
+    public void ReceiveReceipt(User receiver) {
+        receivedAt = ZonedDateTime.now();
+        this.receiver = receiver;
+        this.status = ReceiptStatus.Status.RECEIVED;
 
     }
 
-    // Getters & Setters
+    // Σε αναμονή για δημιουργεία createNewPallet
+    public static Receipt createNewReceipt(User creator, Customer customer) {
+        Receipt receipt = new Receipt(creator, customer);
+        receipt.setReceiptCode(readString("Εισάγετε κωδικό παραλαβής: ", 3));
+        // while (readBoolean("Θέλετε να εισάγετε παλλέτα;")) {
+        // Pallet pallet = Pallet.createNewPallet();
+        // receipt.addPallet(pallet);
+        // }
+        return receipt;
+    }
+    // Getters
+
+    public int getReceiptId() {
+        return receiptID;
+    }
+
+    public String getReceiptCode() {
+        return receiptCode;
+    }
 
     public Customer getCustomer() {
         return customer;
@@ -86,9 +147,11 @@ public class Receipt {
         return pallets;
     }
 
-    public void setReceiptID(int receiptID) {
-        this.receiptID = receiptID;
-    }
+    // Setters
+
+    // public void setReceiptID(int receiptID) {
+    // this.receiptID = receiptID;
+    // }
 
     public void setReceiptCode(String receiptCode) {
         this.receiptCode = receiptCode;
@@ -114,8 +177,8 @@ public class Receipt {
         this.receivedAt = receivedAt;
     }
 
-    public void setPallets(ArrayList<Pallet> pallets) {
-        this.pallets = pallets;
-    }
+    // public void setPallets(ArrayList<Pallet> pallets) {
+    // this.pallets = pallets;
+    // }
 
 }
