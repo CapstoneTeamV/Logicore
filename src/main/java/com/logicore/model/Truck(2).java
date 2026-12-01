@@ -13,7 +13,7 @@ public class Truck {
         this.plate = plate;
         this.truckType = truckType;
     }
-    // getters και setters για το φορτηγό
+    // getters και setters 
     public Integer getTruckId() {
         return truckId;
     }
