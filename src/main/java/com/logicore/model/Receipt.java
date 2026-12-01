@@ -1,60 +1,120 @@
+package com.logicore.model;
 
-import java.time.ZonedDateTime;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
-// κλάση παραλάβής παραγγελίας
-
+/** Παραλαβή παλετών από πελάτη, αντιστοιχεί στον πίνακα l_receipts. */
 public class Receipt {
 
-    // temporary, must be replaced by database
-    private static int id_counter = 0;
+    /** Κατάσταση παραλαβής, ίδια σειρά με τον πίνακα l_receiptstatus (1..3). */
+    public enum Status {
+        ANNOUNCED("Σε αναμονή"),
+        RECEIVED("Παραλήφθηκε"),
+        CANCELLED("Ακυρώθηκε");
 
-    private int receiptID;
-    private String receiptCode;
+        private final String label;
 
-    // customer_id
-    private Customer customer;
+        Status(String label) {
+            this.label = label;
+        }
 
-    // created_by
-    private User creator;
+        public String getLabel() {
+            return label;
+        }
+    }
 
-    // reveived_by
-    private User receiver;
+    private Integer       receiptId;    // null μέχρι να αποθηκευτεί
+    private String        receiptCode;
+    private Customer      customer;
+    private User          createdBy;
+    private User          receivedBy;   // null μέχρι την παραλαβή
+    private Status        status = Status.ANNOUNCED;
+    private LocalDateTime announcedAt = LocalDateTime.now();
+    private LocalDateTime receivedAt;
+    private final List<Pallet> pallets = new ArrayList<>();
 
-    private ReceiptStatus.Status status;
+    public Receipt() {
+    }
 
-    private ZonedDateTime announcedAt;
-    private ZonedDateTime receivedAt;
+    public Receipt(String receiptCode, Customer customer, User createdBy) {
+        if (receiptCode == null || receiptCode.isBlank() || customer == null || createdBy == null) {
+            throw new IllegalArgumentException("Κωδικός, πελάτης και χρήστης είναι υποχρεωτικά");
+        }
+        this.receiptCode = receiptCode.trim();
+        this.customer = customer;
+        this.createdBy = createdBy;
+    }
 
-    private ArrayList<Palette> palettes;
+    /** Προσθήκη παλέτας στην αναγγελία, πριν την παραλαβή. */
+    public void addPallet(Pallet p) {
+        if (status != Status.ANNOUNCED) {
+            throw new IllegalStateException(receiptCode + ": η παραλαβή έχει κλείσει");
+        }
+        if (p == null || p.getCustomer() != customer) {
+            throw new IllegalArgumentException("Η παλέτα πρέπει να ανήκει στον ίδιο πελάτη");
+        }
+        pallets.add(p);
+    }
 
-    public int getReceiptId() {
-        return receiptID;
+    /** Ολοκλήρωση παραλαβής από αποθηκάριο. */
+    public void receive(User by) {
+        if (status != Status.ANNOUNCED) {
+            throw new IllegalStateException(receiptCode + ": δεν είναι σε αναμονή");
+        }
+        if (pallets.isEmpty()) {
+            throw new IllegalStateException(receiptCode + ": δεν έχει παλέτες");
+        }
+        this.receivedBy = by;
+        this.receivedAt = LocalDateTime.now();
+        this.status = Status.RECEIVED;
+    }
+
+    public void cancel() {
+        if (status != Status.ANNOUNCED) {
+            throw new IllegalStateException(receiptCode + ": ακυρώνεται μόνο όσο είναι σε αναμονή");
+        }
+        this.status = Status.CANCELLED;
+    }
+
+    public Integer getReceiptId() {
+        return receiptId;
+    }
+
+    public void setReceiptId(Integer receiptId) {
+        this.receiptId = receiptId;
     }
 
     public String getReceiptCode() {
         return receiptCode;
     }
 
-    // constructor
-
-    public Receipt(User creator, Customer customer, ZonedDateTime time) {
-        this.receiptID = ++Receipt.id_counter;
-        this.announcedAt = time;
-        this.creator = creator;
-        this.customer = customer;
-        this.status = ReceiptStatus.Status.ANNOUNCED;
+    public Customer getCustomer() {
+        return customer;
     }
 
-    // need Palette constructor
-    public addPalette(Palette palette) {
-        palettes.add(palette);
+    public User getCreatedBy() {
+        return createdBy;
     }
 
-    // παραλαβή παραγγελίας
-
-    public void ReceiveReceipt() {
-
+    public User getReceivedBy() {
+        return receivedBy;
     }
 
+    public Status getStatus() {
+        return status;
+    }
+
+    public LocalDateTime getAnnouncedAt() {
+        return announcedAt;
+    }
+
+    public LocalDateTime getReceivedAt() {
+        return receivedAt;
+    }
+
+    public List<Pallet> getPallets() {
+        return Collections.unmodifiableList(pallets);
+    }
 }
