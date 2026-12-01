@@ -5,7 +5,7 @@ package logicore.model;
  */
 public class Truck {
 
-    private Integer truckId;
+    private Integer truckId;     // κωδικος του φορτηγού
     private String plate;
     private String truckType;   // SMALL ή LARGE
 
@@ -13,7 +13,7 @@ public class Truck {
         this.plate = plate;
         this.truckType = truckType;
     }
-
+    // getters και setters για το φορτηγό
     public Integer getTruckId() {
         return truckId;
     }
