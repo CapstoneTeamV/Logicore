@@ -1,3 +1,5 @@
+package com.logicore.model;
+
 import java.time.LocalDateTime;
 public class MovementPalletFinal {
 

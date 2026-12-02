@@ -1,4 +1,4 @@
-package logicore.model;
+package com.logicore.model;
 
 /**
  * Φορτηγό: το όχημα που εκτελεί τις αποστολές.
