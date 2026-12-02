@@ -6,10 +6,11 @@ package com.logicore.model;
 public class Truck {
 
     private Integer truckId;     // κωδικος του φορτηγού
-    private String plate;
+    private String plate;   // πινακίδα, π.χ. ΙΚΥ-1234 (στο demo η Main ψάχνει με αυτήν, findTruck)
     private String truckType;   // SMALL ή LARGE
     private double capacity;    // χωρητικότητα σε ισοδύναμα Standard
 
+    // Νέο φορτηγό χωρίς id. Το truckId το δίνει αργότερα η Main.addTruck().
     public Truck(String plate, String truckType, double capacity) {
         this.plate = plate;
         this.truckType = truckType;

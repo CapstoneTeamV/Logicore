@@ -29,10 +29,12 @@ public class Customer {
         return customerId;
     }
 
+    // Στο demo το id το δίνει η Main.addCustomer() (θέση στη λίστα).
     public void setCustomerId(Integer customerId) {
         this.customerId = customerId;
     }
 
+    // Η Main βρίσκει τον πελάτη με αυτόν τον κωδικό (findCustomer).
     public String getCustomerCode() {
         return customerCode;
     }
@@ -77,6 +79,7 @@ public class Customer {
         this.contactEmail = email;
     }
 
+    // Η Main.createOrder() δέχεται παραγγελία μόνο για ενεργό πελάτη.
     public boolean isActive() {
         return active;
     }

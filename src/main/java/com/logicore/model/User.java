@@ -41,6 +41,7 @@ public class User {
         this.role = requireRole(role);
     }
 
+    // Η Main γράφει αυτό το id στην παραγγελία (LOrder.ordEmpId).
     public Integer getUserId() {
         return userId;
     }
@@ -73,6 +74,7 @@ public class User {
         this.password = requireText(password, "Κωδικός", 255);
     }
 
+    // Στο demo τυπώνεται με getRole().getLabel(), π.χ. «Υπάλληλος καταχώρισης».
     public Role getRole() {
         return role;
     }

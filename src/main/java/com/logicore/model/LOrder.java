@@ -2,20 +2,27 @@ package com.logicore.model;
 
 import java.time.LocalDate;
 
+/**
+ * Παραγγελία εξαγωγής, αντιστοιχεί στον πίνακα l_order (κλάση του Σταμάτη).
+ * Κρατά μόνο αριθμούς (ids) για κατάσταση, προϊόν, φορτηγό, θέση και υπάλληλο, όχι αντικείμενα.
+ * Δεν κάνει δικούς της ελέγχους: οι κανόνες του demo (ποσότητα, μεταβάσεις κατάστασης) είναι στη Main.
+ */
 public class LOrder {
-    private int ordId;
-    private String ordCode;
-    private LocalDate ordOutputDate = LocalDate.now();
-    private int ordQuantity;
-    private int ordStatusId;
-    private int ordItemId;
-    private int ordTruckId;
-    private int ordLocId;
-    private int ordEmpId;
+    private int ordId;   // αύξων αριθμός (στο demo: θέση στη λίστα ORDERS)
+    private String ordCode;   // κωδικός παραγγελίας, π.χ. ORD-1
+    private LocalDate ordOutputDate = LocalDate.now();   // ημερομηνία εξαγωγής, προεπιλογή σήμερα
+    private int ordQuantity;   // ποσότητα
+    private int ordStatusId;   // κατάσταση 1-5, ίδια με τον πίνακα l_orderstatus
+    private int ordItemId;   // ποιο προϊόν
+    private int ordTruckId;   // id φορτηγού, 0 = δεν έχει ανατεθεί ακόμη
+    private int ordLocId;   // θέση αποθήκης
+    private int ordEmpId;   // id του υπαλλήλου που την καταχώρισε
 
+    // Κενός constructor: το demo τον χρησιμοποιεί και γεμίζει τα πεδία με setters.
     public LOrder() {
     }
 
+    // Constructor με όλα τα πεδία (δεν χρησιμοποιείται στο demo).
     public LOrder(int ordId, String ordCode, LocalDate ordOutputDate, int ordQuantity,
                   int ordStatusId, int ordItemId, int ordTruckId, int ordLocId,
                   int ordEmpId) {
@@ -32,6 +39,7 @@ public class LOrder {
 
 
 
+  // Order ID
   public int getOrdId() {
     return ordId;
 }
@@ -44,6 +52,7 @@ public class LOrder {
         return ordCode;
     }
 
+    // Αν δοθεί κενός κωδικός, φτιάχνει αυτόματο με την τρέχουσα ώρα.
     public void setOrdCode(String ordCode) {
         if (ordCode == null || ordCode.trim().isEmpty()) {
             this.ordCode = "ORD" + System.currentTimeMillis();
@@ -52,10 +61,12 @@ public class LOrder {
         }
     }
 
+    // Output date
     public LocalDate getOrdOutputDate() {
         return ordOutputDate;
     }
 
+    // Αν δοθεί null, βάζει τη σημερινή ημερομηνία.
     public void setOrdOutputDate(LocalDate ordOutputDate) {
         if (ordOutputDate == null) {
             this.ordOutputDate = LocalDate.now();
@@ -78,6 +89,7 @@ public class LOrder {
         return ordStatusId;
     }
 
+    // Δέχεται οποιονδήποτε αριθμό: τις επιτρεπτές μεταβάσεις τις ελέγχει η Main.changeStatus().
     public void setOrdStatusId(int ordStatusId) {
         this.ordStatusId = ordStatusId;
     }
@@ -96,6 +108,7 @@ public class LOrder {
         return ordTruckId;
     }
 
+    // Στο demo το γράφει η Main.assignTruck() με το id του φορτηγού.
     public void setOrdTruckId(int ordTruckId) {
         this.ordTruckId = ordTruckId;
     }
@@ -114,10 +127,12 @@ public class LOrder {
         return ordEmpId;
     }
 
+    // Στο demo το γράφει η Main.createOrder() με το id του χρήστη.
     public void setOrdEmpId(int ordEmpId) {
         this.ordEmpId = ordEmpId;
     }
 
+    // Όλα τα πεδία σε ένα κείμενο, χρήσιμο για εκτύπωση ή debug.
     @Override
     public String toString() {
         return "LOrder{ordId=" + ordId
