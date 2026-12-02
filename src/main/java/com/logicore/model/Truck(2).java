@@ -8,10 +8,12 @@ public class Truck {
     private Integer truckId;     // κωδικος του φορτηγού
     private String plate;
     private String truckType;   // SMALL ή LARGE
+    private double capacity;    // χωρητικότητα σε ισοδύναμα Standard
 
-    public Truck(String plate, String truckType) {
+    public Truck(String plate, String truckType, double capacity) {
         this.plate = plate;
         this.truckType = truckType;
+        this.capacity = capacity;
     }
     // getters και setters 
     public Integer getTruckId() {
@@ -36,5 +38,13 @@ public class Truck {
 
     public void setTruckType(String truckType) {
         this.truckType = truckType;
+    }
+
+    public double getCapacity() {
+        return capacity;
+    }
+
+    public void setCapacity(double capacity) {
+        this.capacity = capacity;
     }
 }
