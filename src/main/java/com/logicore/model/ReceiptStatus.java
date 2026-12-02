@@ -1,7 +1,7 @@
 package com.logicore.model;
 
 // κλάση για την κατάσταση παραλαβής
-public class ReceiptStatus {
+public abstract class ReceiptStatus {
     private int statusID;
     private int code;
     private String labelGR;
