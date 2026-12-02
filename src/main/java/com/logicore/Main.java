@@ -8,14 +8,14 @@ import java.util.ArrayList;
 
 /**
  * Demo της εφαρμογής LogiCore 3PL με τις κλάσεις της ομάδας όπως είναι στη main.
- * Πέντε use cases με δεδομένα στη μνήμη. Οι ArrayList και οι κανόνες βρίσκονται
+ * Τρία use cases με δεδομένα στη μνήμη. Οι ArrayList και οι κανόνες βρίσκονται
  * μέσα σε αυτή την κλάση, χωρίς χωριστό service, μενού ή βάση.
  *
  * <p>Η κλάση έχει τρία μέρη:
  * <ol>
  *   <li>Τα δεδομένα: κωδικοί κατάστασης και τρεις ArrayList (πελάτες, φορτηγά, παραγγελίες).</li>
- *   <li>Η main(): το σενάριο σε 7 βήματα, που τυπώνει τι γίνεται σε κάθε βήμα.</li>
- *   <li>Οι static μέθοδοι: τα use cases (createOrder, changeStatus, assignTruck, cancelOrder, printOrders)
+ *   <li>Η main(): το σενάριο σε 5 βήματα, που τυπώνει τι γίνεται σε κάθε βήμα.</li>
+ *   <li>Οι static μέθοδοι: τα use cases (createOrder, changeStatus, assignTruck, cancelOrder)
  *       και οι αναζητήσεις στις λίστες.</li>
  * </ol>
  *
@@ -134,33 +134,6 @@ public final class Main {
             System.out.println("Απορρίφθηκε: " + e.getMessage());
         }
 
-        // ---------------------------------------------------------
-        // Βήμα 6: Use case "Ακύρωση παραγγελίας"
-        // ---------------------------------------------------------
-        System.out.println("\n[6] Ακύρωση παραγγελίας");
-
-        // Δεύτερη παραγγελία (5 τεμάχια του προϊόντος 20), που ακυρώνεται πριν ελεγχθεί: 1 -> 5.
-        LOrder order2 = createOrder("HOMEMARKT", 20, 5, clerk);
-        System.out.println("Νέα παραγγελία " + order2.getOrdCode()
-                + ", κατάσταση: " + label(order2.getOrdStatusId()));
-        cancelOrder("ORD-2");
-        System.out.println("ORD-2 -> " + label(order2.getOrdStatusId()));
-
-        // Λάθος περίπτωση: σε ακυρωμένη παραγγελία δεν ανατίθεται φορτηγό.
-        try {
-            assignTruck("ORD-2", "ΙΚΥ-1234");
-        } catch (IllegalStateException e) {
-            System.out.println("Απορρίφθηκε: " + e.getMessage());
-        }
-
-        // ---------------------------------------------------------
-        // Βήμα 7: Use case "Προβολή παραγγελιών"
-        // ---------------------------------------------------------
-        System.out.println("\n[7] Λίστα παραγγελιών");
-
-        // Τυπώνει όλες τις παραγγελίες της λίστας με κατάσταση και φορτηγό.
-        printOrders();
-
         System.out.println("\n=== Τέλος demo ===");
     }
 
@@ -242,8 +215,7 @@ public final class Main {
         LOrder o = findOrder(orderCode);
         Truck t = findTruck(plate);
         if (o.getOrdStatusId() != CHECKED) {
-            throw new IllegalStateException(orderCode + ": ανάθεση μόνο σε ελεγμένη παραγγελία (τώρα: "
-                    + label(o.getOrdStatusId()) + ")");
+            throw new IllegalStateException(orderCode + ": πρέπει πρώτα να ελεγχθεί");
         }
         o.setOrdTruckId(t.getTruckId());
         changeStatus(orderCode, TO_LOAD);
@@ -252,23 +224,6 @@ public final class Main {
     /** Ακύρωση παραγγελίας: είναι αλλαγή κατάστασης σε 5, με τους ίδιους κανόνες. */
     static void cancelOrder(String orderCode) {
         changeStatus(orderCode, CANCELLED);
-    }
-
-    /**
-     * Use case «Προβολή παραγγελιών».
-     * Τυπώνει μία γραμμή για κάθε παραγγελία: κωδικό, ποσότητα, κατάσταση και φορτηγό.
-     * Αν δεν έχει ανατεθεί φορτηγό (ordTruckId = 0), τυπώνει «-».
-     */
-    static void printOrders() {
-        for (LOrder o : ORDERS) {
-            Truck t = findTruckById(o.getOrdTruckId());
-            String plate = (t == null) ? "-" : t.getPlate();
-            System.out.println(o.getOrdCode()
-                    + " | ποσότητα " + o.getOrdQuantity()
-                    + " | " + label(o.getOrdStatusId())
-                    + " | φορτηγό " + plate);
-        }
-        System.out.println("Σύνολο: " + ORDERS.size() + " παραγγελίες");
     }
 
     // =============================================================
