@@ -28,7 +28,6 @@ public final class Main {
     // =============================================================
 
     // Κωδικοί κατάστασης, ίδιοι με τον πίνακα l_orderstatus της βάσης.
-    // Η LOrder κρατά την κατάσταση ως int (ordStatusId), γι' αυτό χρειάζονται σταθερές.
     static final int IN_PROGRESS = 1;   // Σε διεκπεραίωση
     static final int CHECKED     = 2;   // Ελέγχθηκε
     static final int TO_LOAD     = 3;   // Προς φόρτωση
