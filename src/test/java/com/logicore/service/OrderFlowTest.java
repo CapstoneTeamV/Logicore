@@ -44,8 +44,8 @@ class OrderFlowTest {
         orders = new OrderService(store, clock);
         clerk = store.findUser("clerk").orElseThrow();
         warehouse = store.findUser("warehouse").orElseThrow();
-        home = store.findCustomer("HOMEMARKT").orElseThrow();
-        electro = store.findCustomer("ELECTRO").orElseThrow();
+        home = store.findCustomer(1001).orElseThrow();
+        electro = store.findCustomer(1002).orElseThrow();
     }
 
     private List<Pallet> receive(Customer c, PalletSpec... specs) {

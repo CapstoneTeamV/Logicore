@@ -23,16 +23,13 @@ public class MasterDataService {
     }
 
     /** Νέος πελάτης. Αν το ΑΦΜ υπάρχει ήδη, δεν φτιάχνεται δεύτερος (Π1.7). */
-    public Customer addCustomer(User by, String code, String name, String vat, String phone, String email) {
+    public Customer addCustomer(User by, String name, String vat, String phone, String email) {
         requireRole(by, User.Role.CLERK, User.Role.ADMIN);
-        Customer c = new Customer(code, name, vat);
+        Customer c = new Customer(name, vat);
         c.setContactPhone(phone);
         c.setContactEmail(email);
         if (store.findCustomerByVat(c.getVatNumber()).isPresent()) {
             throw new BusinessRuleException("Υπάρχει ήδη πελάτης με ΑΦΜ " + c.getVatNumber());
-        }
-        if (store.findCustomer(c.getCustomerCode()).isPresent()) {
-            throw new BusinessRuleException("Υπάρχει ήδη πελάτης με κωδικό " + c.getCustomerCode());
         }
         return store.add(c);
     }

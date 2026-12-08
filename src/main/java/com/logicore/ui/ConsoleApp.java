@@ -33,7 +33,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Η εφαρμογή στο terminal: σύνδεση και μενού ανά ρόλο.
+ * Η εφαρμογή στο terminal: σύνδεση, κύριο μενού και υπομενού ανά ενότητα
+ * (Πελάτες, Παραλαβές, Παραγγελίες, Αποθήκη, Φορτηγά, Χρήστες).
+ * Κάθε ρόλος βλέπει μόνο τις ενότητες και τις επιλογές που του επιτρέπονται (Τ23).
  *
  * <p>Εδώ γίνεται μόνο η είσοδος και η εμφάνιση. Όλοι οι κανόνες είναι στα services
  * ({@code com.logicore.service}), ώστε το Swing GUI της επόμενης φάσης να τα χρησιμοποιήσει
@@ -41,7 +43,7 @@ import java.util.Set;
  */
 public class ConsoleApp {
 
-    /** Μία επιλογή του μενού: κείμενο, ποιοι ρόλοι τη βλέπουν και τι κάνει. */
+    /** Μία επιλογή υπομενού: κείμενο, ποιοι ρόλοι τη βλέπουν και τι κάνει. */
     private static final class MenuItem {
         private final String label;
         private final Set<User.Role> roles;
@@ -54,10 +56,37 @@ public class ConsoleApp {
         }
     }
 
+    /** Ενότητα του κύριου μενού με τις επιλογές της (υπομενού). */
+    private static final class Submenu {
+        private final String title;
+        private final List<MenuItem> items = new ArrayList<>();
+
+        Submenu(String title) {
+            this.title = title;
+        }
+
+        Submenu add(String label, Set<User.Role> roles, Runnable action) {
+            items.add(new MenuItem(label, roles, action));
+            return this;
+        }
+
+        List<MenuItem> visibleTo(User.Role role) {
+            List<MenuItem> list = new ArrayList<>();
+            for (MenuItem m : items) {
+                if (m.roles.contains(role)) {
+                    list.add(m);
+                }
+            }
+            return list;
+        }
+    }
+
     private static final Set<User.Role> ALL = EnumSet.allOf(User.Role.class);
     private static final Set<User.Role> CLERK = EnumSet.of(User.Role.CLERK);
     private static final Set<User.Role> WAREHOUSE = EnumSet.of(User.Role.WAREHOUSE);
     private static final Set<User.Role> ADMIN = EnumSet.of(User.Role.ADMIN);
+    /** Όσοι αλλάζουν κατάσταση παραγγελίας: ο Υπάλληλος (Παραδόθηκε / Δεν παραδόθηκε) και ο Αποθηκάριος. */
+    private static final Set<User.Role> ORDER_STATUS = EnumSet.of(User.Role.CLERK, User.Role.WAREHOUSE);
 
     private final DataStore store;
     private final ConsoleInput input;
@@ -67,7 +96,7 @@ public class ConsoleApp {
     private final ReceiptService receipts;
     private final OrderService orders;
     private final PalletDayCalculator palletDays;
-    private final List<MenuItem> menu = new ArrayList<>();
+    private final List<Submenu> mainMenu = new ArrayList<>();
     private User current;
 
     public ConsoleApp(DataStore store, ConsoleInput input, PrintStream out) {
@@ -84,31 +113,30 @@ public class ConsoleApp {
     }
 
     private void buildMenu() {
-        menu.add(new MenuItem("Λίστα πελατών", ALL, this::listCustomers));
-        menu.add(new MenuItem("Καρτέλα πελάτη (παλέτες, παλετοημέρες)", ALL, this::customerCard));
-        menu.add(new MenuItem("Λίστα παραγγελιών", ALL, this::listOrders));
-        menu.add(new MenuItem("Καρτέλα παραγγελίας (ιστορικό)", ALL, this::orderCard));
-        menu.add(new MenuItem("Λίστα παραλαβών", ALL, this::listReceipts));
-        menu.add(new MenuItem("Πληρότητα αποθήκης", ALL, this::warehouseOccupancy));
-        menu.add(new MenuItem("Κινήσεις παλετών", ALL, this::listMovements));
-
-        menu.add(new MenuItem("Νέος πελάτης", EnumSet.of(User.Role.CLERK, User.Role.ADMIN), this::newCustomer));
-        menu.add(new MenuItem("Αναγγελία παραλαβής", CLERK, this::announceReceipt));
-        menu.add(new MenuItem("Ακύρωση αναγγελίας", CLERK, this::cancelReceipt));
-        menu.add(new MenuItem("Νέα παραγγελία", CLERK, this::newOrder));
-        menu.add(new MenuItem("Καταχώριση Παραδόθηκε / Δεν παραδόθηκε", CLERK, this::recordDelivery));
-
-        menu.add(new MenuItem("Παραλαβή παλετών", WAREHOUSE, this::receivePallets));
-        menu.add(new MenuItem("Επόμενη κατάσταση παραγγελίας", WAREHOUSE, this::advanceOrder));
-        menu.add(new MenuItem("Ανάθεση φορτηγού", WAREHOUSE, this::assignTruck));
-        menu.add(new MenuItem("Ακύρωση παραγγελίας", WAREHOUSE, this::cancelOrder));
-
-        menu.add(new MenuItem("Λίστα χρηστών", ADMIN, this::listUsers));
-        menu.add(new MenuItem("Νέος χρήστης", ADMIN, this::newUser));
-        menu.add(new MenuItem("Ενεργοποίηση / απενεργοποίηση χρήστη", ADMIN, this::toggleUser));
-        menu.add(new MenuItem("Νέα θέση αποθήκευσης", ADMIN, this::newPosition));
-        menu.add(new MenuItem("Λίστα φορτηγών", ALL, this::listTrucks));
-        menu.add(new MenuItem("Νέο φορτηγό", ADMIN, this::newTruck));
+        mainMenu.add(new Submenu("Πελάτες")
+                .add("Πελάτες και καρτέλα πελάτη", ALL, this::customers)
+                .add("Νέος πελάτης", EnumSet.of(User.Role.CLERK, User.Role.ADMIN), this::newCustomer));
+        mainMenu.add(new Submenu("Παραλαβές")
+                .add("Παραλαβές", ALL, this::listReceipts)
+                .add("Αναγγελία παραλαβής", CLERK, this::announceReceipt)
+                .add("Παραλαβή παλετών", WAREHOUSE, this::receivePallets)
+                .add("Ακύρωση αναγγελίας", CLERK, this::cancelReceipt));
+        mainMenu.add(new Submenu("Παραγγελίες")
+                .add("Παραγγελίες και καρτέλα παραγγελίας", ALL, this::orders)
+                .add("Νέα παραγγελία", CLERK, this::newOrder)
+                .add("Ανάθεση φορτηγού", WAREHOUSE, this::assignTruck)
+                .add("Αλλαγή κατάστασης / ακύρωση", ORDER_STATUS, this::changeOrderStatus));
+        mainMenu.add(new Submenu("Αποθήκη")
+                .add("Πληρότητα και θέσεις", ALL, this::warehouse)
+                .add("Κινήσεις παλετών", ALL, this::listMovements)
+                .add("Νέα θέση αποθήκευσης", ADMIN, this::newPosition));
+        mainMenu.add(new Submenu("Φορτηγά")
+                .add("Φορτηγά", ALL, this::listTrucks)
+                .add("Νέο φορτηγό", ADMIN, this::newTruck));
+        mainMenu.add(new Submenu("Χρήστες")
+                .add("Χρήστες", ADMIN, this::listUsers)
+                .add("Νέος χρήστης", ADMIN, this::newUser)
+                .add("Ενεργοποίηση / απενεργοποίηση χρήστη", ADMIN, this::toggleUser));
     }
 
     /** Τρέχει την εφαρμογή μέχρι ο χρήστης να επιλέξει έξοδο ή να τελειώσει η είσοδος. */
@@ -116,7 +144,7 @@ public class ConsoleApp {
         out.println("=== LogiCore 3PL ===");
         try {
             while (login()) {
-                mainMenu();
+                showMainMenu();
             }
         } catch (ConsoleInput.EndOfInputException e) {
             out.println();
@@ -146,18 +174,19 @@ public class ConsoleApp {
         }
     }
 
-    private void mainMenu() {
+    /** Κύριο μενού: μόνο οι ενότητες που έχουν τουλάχιστον μία επιλογή για τον ρόλο. */
+    private void showMainMenu() {
         while (true) {
-            List<MenuItem> visible = new ArrayList<>();
-            for (MenuItem m : menu) {
-                if (m.roles.contains(current.getRole())) {
-                    visible.add(m);
+            List<Submenu> visible = new ArrayList<>();
+            for (Submenu s : mainMenu) {
+                if (!s.visibleTo(current.getRole()).isEmpty()) {
+                    visible.add(s);
                 }
             }
             out.println();
-            out.println("--- Μενού (" + current.getRole().getLabel() + ") ---");
+            out.println("=== Κύριο μενού (" + current.getRole().getLabel() + ") ===");
             for (int i = 0; i < visible.size(); i++) {
-                out.printf("%2d. %s%n", i + 1, visible.get(i).label);
+                out.printf("%2d. %s%n", i + 1, visible.get(i).title);
             }
             out.println(" 0. Αποσύνδεση");
             int choice = input.integer("Επιλογή: ", 0, visible.size());
@@ -165,7 +194,24 @@ public class ConsoleApp {
                 current = null;
                 return;
             }
-            runSafely(visible.get(choice - 1).action);
+            showSubmenu(visible.get(choice - 1));
+        }
+    }
+
+    private void showSubmenu(Submenu menu) {
+        List<MenuItem> items = menu.visibleTo(current.getRole());
+        while (true) {
+            out.println();
+            out.println("--- " + menu.title + " ---");
+            for (int i = 0; i < items.size(); i++) {
+                out.printf("%2d. %s%n", i + 1, items.get(i).label);
+            }
+            out.println(" 0. Πίσω");
+            int choice = input.integer("Επιλογή: ", 0, items.size());
+            if (choice == 0) {
+                return;
+            }
+            runSafely(items.get(choice - 1).action);
         }
     }
 
@@ -184,13 +230,20 @@ public class ConsoleApp {
 
     private Customer pickCustomer() {
         listCustomers();
-        String code = input.text("Κωδικός πελάτη: ");
+        int code = input.integer("Κωδικός πελάτη: ", 1, Integer.MAX_VALUE);
         return store.findCustomer(code).orElseThrow(() -> new BusinessRuleException("Δεν υπάρχει πελάτης " + code));
     }
 
     private CustomerOrder pickOrder() {
         listOrders();
+        if (store.getOrders().isEmpty()) {
+            throw new BusinessRuleException("Δεν υπάρχουν παραγγελίες");
+        }
         String code = input.text("Κωδικός παραγγελίας: ");
+        return findOrder(code);
+    }
+
+    private CustomerOrder findOrder(String code) {
         return store.findOrder(code).orElseThrow(() -> new BusinessRuleException("Δεν υπάρχει παραγγελία " + code));
     }
 
@@ -221,7 +274,7 @@ public class ConsoleApp {
     }
 
     // =============================================================
-    // Λίστες και καρτέλες
+    // Πελάτες
     // =============================================================
 
     private void listCustomers() {
@@ -231,8 +284,24 @@ public class ConsoleApp {
         }
     }
 
-    private void customerCard() {
-        Customer c = pickCustomer();
+    /** Λίστα πελατών και, αν δοθεί κωδικός, η καρτέλα του. */
+    private void customers() {
+        listCustomers();
+        String code = input.line("Κωδικός για καρτέλα (Enter για επιστροφή): ");
+        if (code.isEmpty()) {
+            return;
+        }
+        int number;
+        try {
+            number = Integer.parseInt(code);
+        } catch (NumberFormatException e) {
+            throw new BusinessRuleException("Ο κωδικός πελάτη είναι αριθμός");
+        }
+        customerCard(store.findCustomer(number)
+                .orElseThrow(() -> new BusinessRuleException("Δεν υπάρχει πελάτης " + code)));
+    }
+
+    private void customerCard(Customer c) {
         out.println("Καρτέλα πελάτη " + c);
         out.println("  Τηλέφωνο: " + nvl(c.getContactPhone()) + "   Email: " + nvl(c.getContactEmail()));
         out.println("  Παλέτες:");
@@ -252,32 +321,18 @@ public class ConsoleApp {
         }
     }
 
-    private void listOrders() {
-        out.println("Παραγγελίες:");
-        if (store.getOrders().isEmpty()) {
-            out.println("  -");
-        }
-        for (CustomerOrder o : store.getOrders()) {
-            out.println("  " + o);
-        }
+    private void newCustomer() {
+        String name = input.text("Επωνυμία: ");
+        String vat = input.text("ΑΦΜ (9 ψηφία): ");
+        String phone = input.line("Τηλέφωνο (Enter για κενό): ");
+        String email = input.line("Email (Enter για κενό): ");
+        Customer c = masterData.addCustomer(current, name, vat, phone, email);
+        out.println("Καταχωρίστηκε ο πελάτης με κωδικό " + c.getCustomerCode() + ": " + c.getName());
     }
 
-    private void orderCard() {
-        CustomerOrder o = pickOrder();
-        out.println("Παραγγελία " + o.getOrderCode() + " του πελάτη " + o.getCustomer());
-        out.println("  Προς: " + o.getAddressText() + ", ΤΚ " + o.getPostalCode());
-        out.println("  On Demand: " + o.getOnDemandDate().format(ConsoleInput.DATE)
-                + "   Κατάσταση: " + o.getStatus().getLabel()
-                + "   Φορτηγό: " + (o.getTruck() == null ? "-" : o.getTruck().getPlate()));
-        out.println("  Παλέτες (" + o.totalEquivalent() + " θέσεις standard):");
-        for (Pallet p : o.getPallets()) {
-            out.println("    " + p);
-        }
-        out.println("  Ιστορικό:");
-        for (OrderStatusHistory h : o.getHistory()) {
-            out.println("    " + h);
-        }
-    }
+    // =============================================================
+    // Παραλαβές
+    // =============================================================
 
     private void listReceipts() {
         out.println("Παραλαβές:");
@@ -287,53 +342,6 @@ public class ConsoleApp {
         for (Receipt r : store.getReceipts()) {
             out.println("  " + r);
         }
-    }
-
-    private void warehouseOccupancy() {
-        out.println("Πληρότητα αποθήκης:");
-        for (Zone z : Zone.values()) {
-            long total = store.totalPositions(z);
-            long used = total - store.freePositions(z);
-            out.printf("  Ζώνη %-8s %d / %d κατειλημμένες%n", z.getLabel(), used, total);
-        }
-    }
-
-    private void listMovements() {
-        out.println("Κινήσεις παλετών:");
-        if (store.getMovements().isEmpty()) {
-            out.println("  -");
-        }
-        for (PalletMovement m : store.getMovements()) {
-            out.println("  " + m);
-        }
-    }
-
-    private void listUsers() {
-        out.println("Χρήστες:");
-        for (User u : store.getUsers()) {
-            out.println("  " + u.getUsername() + "  " + u + (u.isActive() ? "" : "  [ανενεργός]"));
-        }
-    }
-
-    private void listTrucks() {
-        out.println("Φορτηγά:");
-        for (Truck t : store.getTrucks()) {
-            out.println("  " + t + (t.isActive() ? "" : "  [ανενεργό]"));
-        }
-    }
-
-    // =============================================================
-    // Υπάλληλος καταχώρισης
-    // =============================================================
-
-    private void newCustomer() {
-        String code = input.text("Κωδικός πελάτη: ");
-        String name = input.text("Επωνυμία: ");
-        String vat = input.text("ΑΦΜ (9 ψηφία): ");
-        String phone = input.line("Τηλέφωνο (Enter για κενό): ");
-        String email = input.line("Email (Enter για κενό): ");
-        Customer c = masterData.addCustomer(current, code, name, vat, phone, email);
-        out.println("Καταχωρίστηκε ο πελάτης " + c);
     }
 
     private void announceReceipt() {
@@ -347,6 +355,66 @@ public class ConsoleApp {
         Receipt r = pickReceipt(ReceiptStatus.ANNOUNCED);
         receipts.cancel(current, r);
         out.println("Ακυρώθηκε η αναγγελία " + r.getReceiptCode());
+    }
+
+    private void receivePallets() {
+        Receipt r = pickReceipt(ReceiptStatus.ANNOUNCED);
+        int count = input.integer("Πόσες παλέτες ήρθαν: ", 1, 999);
+        List<PalletSpec> specs = new ArrayList<>();
+        for (int i = 1; i <= count; i++) {
+            out.println("Παλέτα " + i + " από " + count);
+            PalletType type = pickPalletType();
+            boolean adr = input.yesNo("ADR;");
+            boolean fragile = input.yesNo("Εύθραυστο;");
+            specs.add(new PalletSpec(type, adr, fragile));
+        }
+        List<Pallet> created = receipts.receive(current, r, specs);
+        out.println("Παραλήφθηκαν " + created.size() + " παλέτες:");
+        for (Pallet p : created) {
+            out.println("  " + p);
+        }
+    }
+
+    // =============================================================
+    // Παραγγελίες
+    // =============================================================
+
+    private void listOrders() {
+        out.println("Παραγγελίες:");
+        if (store.getOrders().isEmpty()) {
+            out.println("  -");
+        }
+        for (CustomerOrder o : store.getOrders()) {
+            out.println("  " + o);
+        }
+    }
+
+    /** Λίστα παραγγελιών και, αν δοθεί κωδικός, η καρτέλα της με το ιστορικό. */
+    private void orders() {
+        listOrders();
+        if (store.getOrders().isEmpty()) {
+            return;
+        }
+        String code = input.line("Κωδικός για καρτέλα (Enter για επιστροφή): ");
+        if (!code.isEmpty()) {
+            orderCard(findOrder(code));
+        }
+    }
+
+    private void orderCard(CustomerOrder o) {
+        out.println("Παραγγελία " + o.getOrderCode() + " του πελάτη " + o.getCustomer());
+        out.println("  Προς: " + o.getAddressText() + ", ΤΚ " + o.getPostalCode());
+        out.println("  On Demand: " + o.getOnDemandDate().format(ConsoleInput.DATE)
+                + "   Κατάσταση: " + o.getStatus().getLabel()
+                + "   Φορτηγό: " + (o.getTruck() == null ? "-" : o.getTruck().getPlate()));
+        out.println("  Παλέτες (" + o.totalEquivalent() + " θέσεις standard):");
+        for (Pallet p : o.getPallets()) {
+            out.println("    " + p);
+        }
+        out.println("  Ιστορικό:");
+        for (OrderStatusHistory h : o.getHistory()) {
+            out.println("    " + h);
+        }
     }
 
     private void newOrder() {
@@ -383,76 +451,109 @@ public class ConsoleApp {
         out.println("Καταχωρίστηκε η παραγγελία " + o);
     }
 
-    private void recordDelivery() {
-        CustomerOrder o = pickOrder();
-        OrderStatus next = input.choose("Αποτέλεσμα:", new OrderStatus[] {OrderStatus.DELIVERED, OrderStatus.NOT_DELIVERED},
-                new String[] {OrderStatus.DELIVERED.getLabel(), OrderStatus.NOT_DELIVERED.getLabel()});
-        orders.changeStatus(current, o, next);
-        out.println(o.getOrderCode() + " → " + o.getStatus().getLabel());
-    }
-
-    // =============================================================
-    // Αποθηκάριος
-    // =============================================================
-
-    private void receivePallets() {
-        Receipt r = pickReceipt(ReceiptStatus.ANNOUNCED);
-        int count = input.integer("Πόσες παλέτες ήρθαν: ", 1, 999);
-        List<PalletSpec> specs = new ArrayList<>();
-        for (int i = 1; i <= count; i++) {
-            out.println("Παλέτα " + i + " από " + count);
-            PalletType type = pickPalletType();
-            boolean adr = input.yesNo("ADR;");
-            boolean fragile = input.yesNo("Εύθραυστο;");
-            specs.add(new PalletSpec(type, adr, fragile));
-        }
-        List<Pallet> created = receipts.receive(current, r, specs);
-        out.println("Παραλήφθηκαν " + created.size() + " παλέτες:");
-        for (Pallet p : created) {
-            out.println("  " + p);
-        }
-    }
-
-    private void advanceOrder() {
-        CustomerOrder o = pickOrder();
-        List<OrderStatus> options = new ArrayList<>();
-        for (OrderStatus s : o.getStatus().nextAllowed()) {
-            if (s != OrderStatus.CANCELLED && s.requiredRole() == User.Role.WAREHOUSE) {
-                options.add(s);
-            }
-        }
-        if (options.isEmpty()) {
-            throw new BusinessRuleException("Από «" + o.getStatus().getLabel()
-                    + "» δεν υπάρχει επόμενη κατάσταση για τον Αποθηκάριο");
-        }
-        String[] labels = new String[options.size()];
-        for (int i = 0; i < labels.length; i++) {
-            labels[i] = options.get(i).getLabel();
-        }
-        OrderStatus next = input.choose("Νέα κατάσταση:", options.toArray(new OrderStatus[0]), labels);
-        orders.changeStatus(current, o, next);
-        out.println(o.getOrderCode() + " → " + o.getStatus().getLabel());
-    }
-
     private void assignTruck() {
         CustomerOrder o = pickOrder();
         Truck t = pickTruck();
         orders.assignTruck(current, o, t);
         out.println(o.getOrderCode() + " → φορτηγό " + t.getPlate() + " (δεσμευμένες θέσεις "
-                + (orders.loadWaiting(t, null)) + " / " + t.getCapacity() + ")");
+                + orders.loadWaiting(t, null) + " / " + t.getCapacity() + ")");
     }
 
-    private void cancelOrder() {
+    /**
+     * Μία επιλογή για όλες τις αλλαγές κατάστασης: δείχνει μόνο τις επόμενες καταστάσεις
+     * που επιτρέπονται και που κάνει ο ρόλος του χρήστη (Τ23). Για τον Αποθηκάριο περιλαμβάνει
+     * και την ακύρωση, για τον Υπάλληλο τα Παραδόθηκε / Δεν παραδόθηκε.
+     */
+    private void changeOrderStatus() {
         CustomerOrder o = pickOrder();
-        if (input.yesNo("Ακύρωση της " + o.getOrderCode() + ";")) {
-            orders.cancel(current, o);
-            out.println(o.getOrderCode() + " → " + o.getStatus().getLabel());
+        List<OrderStatus> options = new ArrayList<>();
+        for (OrderStatus s : o.getStatus().nextAllowed()) {
+            if (s.requiredRole() == current.getRole()) {
+                options.add(s);
+            }
+        }
+        if (options.isEmpty()) {
+            throw new BusinessRuleException("Από «" + o.getStatus().getLabel()
+                    + "» δεν υπάρχει αλλαγή που να κάνει ο ρόλος " + current.getRole().getLabel());
+        }
+        String[] labels = new String[options.size()];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = options.get(i).getLabel();
+        }
+        OrderStatus next = input.choose("Από «" + o.getStatus().getLabel() + "» σε:",
+                options.toArray(new OrderStatus[0]), labels);
+        if (next == OrderStatus.CANCELLED && !input.yesNo("Ακύρωση της " + o.getOrderCode() + ";")) {
+            return;
+        }
+        orders.changeStatus(current, o, next);
+        out.println(o.getOrderCode() + " → " + o.getStatus().getLabel());
+    }
+
+    // =============================================================
+    // Αποθήκη
+    // =============================================================
+
+    /** Πληρότητα ανά ζώνη και, αν ζητηθεί, οι θέσεις μιας ζώνης. */
+    private void warehouse() {
+        out.println("Πληρότητα αποθήκης:");
+        for (Zone z : Zone.values()) {
+            long total = store.totalPositions(z);
+            long used = total - store.freePositions(z);
+            out.printf("  Ζώνη %-8s %d / %d κατειλημμένες%n", z.getLabel(), used, total);
+        }
+        if (input.yesNo("Προβολή θέσεων μιας ζώνης;")) {
+            Zone zone = input.choose("Ζώνη:", Zone.values(), new String[] {"Standard", "Half", "ADR"});
+            for (StoragePosition p : store.getPositions()) {
+                if (p.getZone() == zone) {
+                    out.println("  " + p);
+                }
+            }
         }
     }
 
+    private void listMovements() {
+        out.println("Κινήσεις παλετών:");
+        if (store.getMovements().isEmpty()) {
+            out.println("  -");
+        }
+        for (PalletMovement m : store.getMovements()) {
+            out.println("  " + m);
+        }
+    }
+
+    private void newPosition() {
+        String code = input.text("Κωδικός θέσης: ");
+        Zone zone = input.choose("Ζώνη:", Zone.values(), new String[] {"Standard", "Half", "ADR"});
+        StoragePosition p = masterData.addPosition(current, code, zone);
+        out.println("Δημιουργήθηκε η θέση " + p);
+    }
+
     // =============================================================
-    // Admin
+    // Φορτηγά και χρήστες
     // =============================================================
+
+    private void listTrucks() {
+        out.println("Φορτηγά:");
+        for (Truck t : store.getTrucks()) {
+            out.println("  " + t + (t.isActive() ? "" : "  [ανενεργό]"));
+        }
+    }
+
+    private void newTruck() {
+        String plate = input.text("Πινακίδα: ");
+        TruckType type = input.choose("Τύπος:", TruckType.values(), new String[] {
+            TruckType.SMALL.getLabel(), TruckType.LARGE.getLabel()});
+        double capacity = input.positiveDecimal("Χωρητικότητα (θέσεις standard): ");
+        Truck t = masterData.addTruck(current, plate, type, capacity);
+        out.println("Καταχωρίστηκε το φορτηγό " + t);
+    }
+
+    private void listUsers() {
+        out.println("Χρήστες:");
+        for (User u : store.getUsers()) {
+            out.println("  " + u.getUsername() + "  " + u + (u.isActive() ? "" : "  [ανενεργός]"));
+        }
+    }
 
     private void newUser() {
         String username = input.text("Όνομα χρήστη: ");
@@ -474,22 +575,6 @@ public class ConsoleApp {
         User u = store.findUser(username).orElseThrow(() -> new BusinessRuleException("Δεν υπάρχει χρήστης " + username));
         masterData.setUserActive(current, u, !u.isActive());
         out.println(u.getUsername() + (u.isActive() ? " ενεργός" : " ανενεργός"));
-    }
-
-    private void newPosition() {
-        String code = input.text("Κωδικός θέσης: ");
-        Zone zone = input.choose("Ζώνη:", Zone.values(), new String[] {"Standard", "Half", "ADR"});
-        StoragePosition p = masterData.addPosition(current, code, zone);
-        out.println("Δημιουργήθηκε η θέση " + p);
-    }
-
-    private void newTruck() {
-        String plate = input.text("Πινακίδα: ");
-        TruckType type = input.choose("Τύπος:", TruckType.values(), new String[] {
-            TruckType.SMALL.getLabel(), TruckType.LARGE.getLabel()});
-        double capacity = input.positiveDecimal("Χωρητικότητα (θέσεις standard): ");
-        Truck t = masterData.addTruck(current, plate, type, capacity);
-        out.println("Καταχωρίστηκε το φορτηγό " + t);
     }
 
     private static String nvl(String s) {

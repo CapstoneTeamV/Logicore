@@ -121,14 +121,21 @@ public class Pallet {
             return false;
         }
         Pallet other = (Pallet) o;
-        return customer != null && other.customer != null
-                && Objects.equals(customer.getCustomerCode(), other.customer.getCustomerCode())
-                && Objects.equals(palletCode, other.palletCode);
+        return sameCustomer(customer, other.customer) && Objects.equals(palletCode, other.palletCode);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(customer == null ? null : customer.getCustomerCode(), palletCode);
+        return Objects.hashCode(palletCode);
+    }
+
+    // ίδιος πελάτης: το ίδιο αντικείμενο ή ίδιος αριθμητικός κωδικός
+    private static boolean sameCustomer(Customer a, Customer b) {
+        if (a == b) {
+            return true;
+        }
+        return a != null && b != null && a.getCustomerCode() != null
+                && a.getCustomerCode().equals(b.getCustomerCode());
     }
 
     @Override

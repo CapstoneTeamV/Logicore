@@ -1,5 +1,6 @@
 package com.logicore;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.logicore.service.DemoData;
@@ -33,18 +34,32 @@ class MainTest {
     void clerkAnnouncesAndWarehouseReceives() {
         String typed = String.join("\n",
                 "clerk", "1234",
-                "9", "HOMEMARKT", "2",          // Αναγγελία παραλαβής: 2 παλέτες
-                "0",                            // αποσύνδεση
+                "2",                            // κύριο μενού: Παραλαβές
+                "2", "1001", "2",               // Αναγγελία παραλαβής για τον πελάτη 1001: 2 παλέτες
+                "0", "0",                       // πίσω, αποσύνδεση
                 "warehouse", "1234",
-                "8", "RCT-0001", "2",           // Παραλαβή παλετών: 2 παλέτες
+                "2",                            // κύριο μενού: Παραλαβές
+                "2", "RCT-0001", "2",           // Παραλαβή παλετών: 2 παλέτες
                 "1", "ο", "ο",                  // Standard, όχι ADR, όχι εύθραυστο
                 "2", "ν", "ο",                  // Half, ADR
-                "0", "");
+                "0", "0", "");
         String output = run(typed);
         assertTrue(output.contains("Καταχωρίστηκε η αναγγελία RCT-0001"));
         assertTrue(output.contains("Παραλήφθηκαν 2 παλέτες"));
         assertTrue(output.contains("θέση ST-001"));
         assertTrue(output.contains("θέση AD-001"));
+    }
+
+    @Test
+    void clerkSeesNoUsersMenuAndCustomerGetsNumericCode() {
+        String typed = String.join("\n",
+                "clerk", "1234",
+                "1", "2",                       // Πελάτες → Νέος πελάτης
+                "Νέος Πελάτης ΑΕ", "094000003", "", "",
+                "0", "0", "");
+        String output = run(typed);
+        assertTrue(output.contains("Καταχωρίστηκε ο πελάτης με κωδικό 1003"));
+        assertFalse(output.contains("Χρήστες"));
     }
 
     @Test

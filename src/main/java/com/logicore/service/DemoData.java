@@ -9,7 +9,7 @@ import com.logicore.model.Zone;
 
 /**
  * Αρχικά δεδομένα για να τρέξει η εφαρμογή χωρίς βάση: ένας χρήστης ανά ρόλο,
- * δύο πελάτες, θέσεις στις 3 ζώνες και δύο φορτηγά. Όλοι οι κωδικοί είναι 1234.
+ * δύο πελάτες (κωδικοί 1001 και 1002), θέσεις στις 3 ζώνες και δύο φορτηγά. Όλοι οι κωδικοί είναι 1234.
  */
 public final class DemoData {
 
@@ -25,8 +25,8 @@ public final class DemoData {
         store.add(new User("warehouse", "Νίκος Αποθηκάρης", DEMO_PASSWORD, User.Role.WAREHOUSE));
         store.add(new User("manager", "Ελένη Διευθύντρια", DEMO_PASSWORD, User.Role.MANAGER));
 
-        store.add(new Customer("HOMEMARKT", "Home Markt ΑΕ", "094000001"));
-        store.add(new Customer("ELECTRO", "Electro Βορείου ΑΕ", "094000002"));
+        store.add(new Customer("Home Markt ΑΕ", "094000001"));
+        store.add(new Customer("Electro Βορείου ΑΕ", "094000002"));
 
         for (int i = 1; i <= 10; i++) {
             store.add(new StoragePosition(String.format("ST-%03d", i), Zone.STANDARD));

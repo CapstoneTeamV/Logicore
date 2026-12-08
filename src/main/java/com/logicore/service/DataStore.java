@@ -38,9 +38,14 @@ public class DataStore {
         return u;
     }
 
+    /** Πρώτος αριθμητικός κωδικός πελάτη· οι επόμενοι αυξάνουν κατά 1. */
+    public static final int FIRST_CUSTOMER_CODE = 1001;
+
+    /** Αποθηκεύει τον πελάτη και του δίνει αριθμητικό κωδικό (1001, 1002, ...). */
     public Customer add(Customer c) {
         customers.add(c);
         c.setCustomerId(customers.size());
+        c.setCustomerCode(FIRST_CUSTOMER_CODE + customers.size() - 1);
         return c;
     }
 
@@ -119,8 +124,8 @@ public class DataStore {
         return users.stream().filter(u -> u.getUsername().equalsIgnoreCase(username.trim())).findFirst();
     }
 
-    public Optional<Customer> findCustomer(String code) {
-        return customers.stream().filter(c -> c.getCustomerCode().equalsIgnoreCase(code.trim())).findFirst();
+    public Optional<Customer> findCustomer(int code) {
+        return customers.stream().filter(c -> c.getCustomerCode() == code).findFirst();
     }
 
     public Optional<Customer> findCustomerByVat(String vat) {

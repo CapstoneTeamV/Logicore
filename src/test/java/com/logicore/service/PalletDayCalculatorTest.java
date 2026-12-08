@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class PalletDayCalculatorTest {
 
     private final DataStore store = DemoData.create();
-    private final Customer home = store.findCustomer("HOMEMARKT").orElseThrow();
+    private final Customer home = store.findCustomer(1001).orElseThrow();
     private final User w = store.findUser("warehouse").orElseThrow();
     private final PalletDayCalculator calc = new PalletDayCalculator(store);
 

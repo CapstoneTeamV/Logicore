@@ -12,8 +12,13 @@ import org.junit.jupiter.api.Test;
 /** Κανόνες που ζουν μέσα στις ίδιες τις κλάσεις του μοντέλου. */
 class ModelRulesTest {
 
-    private final Customer home = new Customer("HOMEMARKT", "Home Markt", "094000001");
-    private final Customer other = new Customer("ELECTRO", "Electro", "094000002");
+    private final Customer home = new Customer("Home Markt", "094000001");
+    private final Customer other = new Customer("Electro", "094000002");
+
+    ModelRulesTest() {
+        home.setCustomerCode(1001);
+        other.setCustomerCode(1002);
+    }
 
     @Test
     void palletKeyIsCustomerPlusCode() {

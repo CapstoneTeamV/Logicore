@@ -14,7 +14,7 @@ import static com.logicore.util.Validation.requireText;
 public class Customer {
 
     private Integer customerId;     // null μέχρι να αποθηκευτεί
-    private String  customerCode;   // π.χ. HOMEMARKT
+    private Integer customerCode;   // αριθμός που δίνει το σύστημα, π.χ. 1001
     private String  name;           // επωνυμία
     private String  vatNumber;      // ΑΦΜ, String για να κρατάει τα αρχικά 0
     private String  contactPhone;
@@ -25,9 +25,9 @@ public class Customer {
     public Customer() {
     }
 
-    // μόνο τα υποχρεωτικά πεδία, τα υπόλοιπα με setters
-    public Customer(String customerCode, String name, String vatNumber) {
-        setCustomerCode(customerCode);
+    // μόνο τα υποχρεωτικά πεδία, τα υπόλοιπα με setters.
+    // Ο κωδικός δεν δίνεται από τον χρήστη: τον αναθέτει το σύστημα κατά την αποθήκευση (Π1.7).
+    public Customer(String name, String vatNumber) {
         setName(name);
         setVatNumber(vatNumber);
     }
@@ -40,12 +40,16 @@ public class Customer {
         this.customerId = customerId;
     }
 
-    public String getCustomerCode() {
+    /** Ο αριθμητικός κωδικός του πελάτη. null μέχρι να αποθηκευτεί. */
+    public Integer getCustomerCode() {
         return customerCode;
     }
 
-    public void setCustomerCode(String customerCode) {
-        this.customerCode = requireText(customerCode, "Κωδικός πελάτη", 20).toUpperCase();
+    public void setCustomerCode(Integer customerCode) {
+        if (customerCode == null || customerCode <= 0) {
+            throw new IllegalArgumentException("Κωδικός πελάτη: θετικός αριθμός");
+        }
+        this.customerCode = customerCode;
     }
 
     public String getName() {
