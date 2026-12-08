@@ -18,6 +18,12 @@ public enum Zone {
         return label;
     }
 
+    /** Στις λίστες επιλογής (π.χ. JComboBox) φαίνεται η ελληνική ετικέτα. */
+    @Override
+    public String toString() {
+        return label;
+    }
+
     /** Η ζώνη στην οποία πρέπει να μπει μια παλέτα: ADR αν έχει σημαία ADR, αλλιώς η ζώνη του τύπου της. */
     public static Zone forPallet(Pallet pallet) {
         if (pallet.isAdr()) {

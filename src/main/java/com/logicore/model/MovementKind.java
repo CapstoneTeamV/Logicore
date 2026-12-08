@@ -15,4 +15,10 @@ public enum MovementKind {
     public String getLabel() {
         return label;
     }
+
+    /** Στις λίστες επιλογής (π.χ. JComboBox) φαίνεται η ελληνική ετικέτα. */
+    @Override
+    public String toString() {
+        return label;
+    }
 }

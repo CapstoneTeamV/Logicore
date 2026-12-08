@@ -33,6 +33,12 @@ public enum OrderStatus {
         return label;
     }
 
+    /** Στις λίστες επιλογής (π.χ. JComboBox) φαίνεται η ελληνική ετικέτα. */
+    @Override
+    public String toString() {
+        return label;
+    }
+
     /** Οι καταστάσεις στις οποίες επιτρέπεται να περάσει η παραγγελία από αυτή. */
     public Set<OrderStatus> nextAllowed() {
         switch (this) {

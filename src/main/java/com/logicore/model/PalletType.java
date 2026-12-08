@@ -20,6 +20,12 @@ public enum PalletType {
         return label;
     }
 
+    /** Στις λίστες επιλογής (π.χ. JComboBox) φαίνεται η ελληνική ετικέτα. */
+    @Override
+    public String toString() {
+        return label;
+    }
+
     /** Πόσες θέσεις standard πιάνει (1.0 ή 0.5). Με αυτό μετριέται η χωρητικότητα του φορτηγού. */
     public double getEquivalent() {
         return equivalent;

@@ -31,6 +31,11 @@ public class User {
         public String getLabel() {
             return label;
         }
+
+        @Override
+        public String toString() {
+            return label;
+        }
     }
 
     private static final SecureRandom RANDOM = new SecureRandom();

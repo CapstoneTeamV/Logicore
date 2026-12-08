@@ -22,8 +22,8 @@ import com.logicore.service.OrderService;
 import com.logicore.service.PalletDayCalculator;
 import com.logicore.service.PalletSpec;
 import com.logicore.service.ReceiptService;
+import com.logicore.service.Services;
 import java.io.PrintStream;
-import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -103,12 +103,12 @@ public class ConsoleApp {
         this.store = store;
         this.input = input;
         this.out = out;
-        Clock clock = Clock.systemDefaultZone();
-        this.auth = new AuthService(store);
-        this.masterData = new MasterDataService(store);
-        this.receipts = new ReceiptService(store, clock);
-        this.orders = new OrderService(store, clock);
-        this.palletDays = new PalletDayCalculator(store);
+        Services services = new Services(store);
+        this.auth = services.auth();
+        this.masterData = services.masterData();
+        this.receipts = services.receipts();
+        this.orders = services.orders();
+        this.palletDays = services.palletDays();
         buildMenu();
     }
 

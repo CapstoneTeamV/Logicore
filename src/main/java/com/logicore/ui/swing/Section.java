@@ -1,0 +1,47 @@
+package com.logicore.ui.swing;
+
+import com.logicore.model.User;
+import com.logicore.service.Services;
+import java.awt.BorderLayout;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JPanel;
+
+/**
+ * Βάση για κάθε οθόνη του κεντρικού παραθύρου (Πελάτες, Παραλαβές, ...).
+ * Αντιστοιχεί σε ένα υπομενού της κονσόλας: τα κουμπιά της είναι οι επιλογές του υπομενού.
+ */
+public abstract class Section extends JPanel {
+
+    private static final long serialVersionUID = 1L;
+
+    protected final transient Services services;
+    protected final transient User user;
+
+    protected Section(Services services, User user, String title) {
+        super(new BorderLayout(8, 8));
+        this.services = services;
+        this.user = user;
+        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        add(Gui.title(title), BorderLayout.NORTH);
+    }
+
+    /** Ξαναδιαβάζει τα δεδομένα και ενημερώνει τους πίνακες. Καλείται κάθε φορά που ανοίγει η οθόνη. */
+    public abstract void refresh();
+
+    /** Κουμπί που φαίνεται μόνο αν ο χρήστης έχει έναν από τους ρόλους (Τ23). */
+    protected JButton button(String text, Runnable action, User.Role... roles) {
+        JButton b = new JButton(text);
+        boolean allowed = roles.length == 0;
+        for (User.Role r : roles) {
+            allowed |= user.hasRole(r);
+        }
+        b.setVisible(allowed);
+        b.addActionListener(e -> {
+            if (Gui.run(this, action)) {
+                refresh();
+            }
+        });
+        return b;
+    }
+}
