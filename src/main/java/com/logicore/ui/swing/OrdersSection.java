@@ -138,7 +138,7 @@ public class OrdersSection extends Section {
         if (Gui.ask(this, "Αλλαγή κατάστασης " + o.getOrderCode(), form)) {
             OrderStatus next = (OrderStatus) form.options.getSelectedItem();
             if (next == OrderStatus.CANCELLED && !Gui.confirm(this, "Ακύρωση παραγγελίας", "Να ακυρωθεί η παραγγελία "
-                    + o.getOrderCode() + "; Οι παλέτες της θα είναι ξανά ελεύθερες.")) {
+                    + o.getOrderCode() + ";\nΟι παλέτες της θα επιστρέψουν στην αποθήκη.")) {
                 return;
             }
             services.orders().changeStatus(user, o, next);
