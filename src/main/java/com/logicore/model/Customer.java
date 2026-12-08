@@ -1,8 +1,15 @@
 package com.logicore.model;
 
+import static com.logicore.util.Validation.optionalText;
+import static com.logicore.util.Validation.requireDigits;
+import static com.logicore.util.Validation.requireText;
+
 /**
- * Πελάτης (αποθέτης) της αποθήκης, αντιστοιχεί στον πίνακα customer.
- * Οι έλεγχοι στους setters ακολουθούν τους περιορισμούς της βάσης.
+ * Πελάτης (αποθέτης) της αποθήκης (Τ1). Ο ιδιοκτήτης των παλετών.
+ * Δεν έχει σημαίες ειδικής διαχείρισης: αυτές ανήκουν στην παλέτα (Τ10).
+ *
+ * <p>Οι παλέτες, οι παραλαβές και οι παραγγελίες δείχνουν προς τον πελάτη
+ * (π.χ. {@code pallet.getCustomer()}), ο πελάτης δεν κρατά λίστες τους.
  */
 public class Customer {
 
@@ -20,27 +27,25 @@ public class Customer {
 
     // μόνο τα υποχρεωτικά πεδία, τα υπόλοιπα με setters
     public Customer(String customerCode, String name, String vatNumber) {
-        this.customerCode = requireText(customerCode, "Κωδικός πελάτη", 20);
-        this.name = requireText(name, "Επωνυμία", 150);
-        this.vatNumber = checkVat(vatNumber);
+        setCustomerCode(customerCode);
+        setName(name);
+        setVatNumber(vatNumber);
     }
 
     public Integer getCustomerId() {
         return customerId;
     }
 
-    // Στο demo το id το δίνει η Main.addCustomer() (θέση στη λίστα).
     public void setCustomerId(Integer customerId) {
         this.customerId = customerId;
     }
 
-    // Η Main βρίσκει τον πελάτη με αυτόν τον κωδικό (findCustomer).
     public String getCustomerCode() {
         return customerCode;
     }
 
     public void setCustomerCode(String customerCode) {
-        this.customerCode = requireText(customerCode, "Κωδικός πελάτη", 20);
+        this.customerCode = requireText(customerCode, "Κωδικός πελάτη", 20).toUpperCase();
     }
 
     public String getName() {
@@ -55,8 +60,9 @@ public class Customer {
         return vatNumber;
     }
 
+    // ίδιος κανόνας με το CHECK του vat_number: ακριβώς 9 ψηφία
     public void setVatNumber(String vatNumber) {
-        this.vatNumber = checkVat(vatNumber);
+        this.vatNumber = requireDigits(vatNumber, "ΑΦΜ", 9);
     }
 
     public String getContactPhone() {
@@ -79,7 +85,6 @@ public class Customer {
         this.contactEmail = email;
     }
 
-    // Η Main.createOrder() δέχεται παραγγελία μόνο για ενεργό πελάτη.
     public boolean isActive() {
         return active;
     }
@@ -92,34 +97,8 @@ public class Customer {
         this.active = true;
     }
 
-    // --- βοηθητικοί έλεγχοι ---
-
-    private static String requireText(String value, String field, int maxLen) {
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(field + ": είναι υποχρεωτικό");
-        }
-        String v = value.trim();
-        if (v.length() > maxLen) {
-            throw new IllegalArgumentException(field + ": έως " + maxLen + " χαρακτήρες");
-        }
-        return v;
+    @Override
+    public String toString() {
+        return customerCode + " - " + name;
     }
-
-    // κενό πεδίο αποθηκεύεται ως null, όπως στη βάση
-    private static String optionalText(String value, String field, int maxLen) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        return requireText(value, field, maxLen);
-    }
-
-    // ίδιος κανόνας με το CHECK του vat_number
-    private static String checkVat(String vat) {
-        String v = requireText(vat, "ΑΦΜ", 9);
-        if (!v.matches("[0-9]{9}")) {
-            throw new IllegalArgumentException("ΑΦΜ: πρέπει να έχει ακριβώς 9 ψηφία");
-        }
-        return v;
-    }
-
 }

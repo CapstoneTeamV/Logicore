@@ -21,9 +21,11 @@ mvn exec:java       # τρέχει το com.logicore.Main
 ## Δομή
 ```
 src/main/java/com/logicore/
-├── model/     Οντότητες και enums
-├── dao/       Πρόσβαση στη βάση με JDBC
-├── service/   Επιχειρησιακοί κανόνες
+├── model/     Οντότητες και enums (ενοποιημένο Domain Model, Τελικές Αποφάσεις 22/11)
+├── service/   Επιχειρησιακοί κανόνες, έλεγχος ρόλων, δεδομένα στη μνήμη (DataStore)
+├── ui/        Εφαρμογή στο terminal (ConsoleApp, ConsoleInput). Το Swing GUI θα μπει εδώ
+├── util/      Κοινοί έλεγχοι τιμών (Validation)
+├── dao/       Πρόσβαση στη βάση με JDBC (επόμενη φάση)
 └── Main.java  Σημείο εκκίνησης
 src/main/resources/   Ρυθμίσεις (db.properties.example)
 src/test/java/        JUnit 5 tests (ίδια packages με τον κώδικα)
@@ -32,6 +34,9 @@ config/               Κανόνες Checkstyle και SpotBugs
 docs/                 Έγγραφα του project (Case Study, σχήμα βάσης)
 logicore_db.sql       Σχήμα της βάσης (MySQL)
 ```
+
+Χρήστες δοκιμής στο terminal (κωδικός `1234`): `admin`, `clerk`, `warehouse`, `manager`.
+Κάθε ρόλος βλέπει μόνο τις δικές του επιλογές στο μενού (Τ23).
 
 Οι πρώτες κλάσεις του Σταμάτη (`Classes.Logicor`) φυλάσσονται στο branch
 `archive/stamatis-classes-22-11` και θα μπουν στα packages όταν ξεκινήσει ο κώδικας.
