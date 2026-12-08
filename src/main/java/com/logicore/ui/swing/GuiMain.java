@@ -4,7 +4,6 @@ import com.logicore.model.User;
 import com.logicore.service.DemoData;
 import com.logicore.service.Services;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 
 /**
  * Εκκίνηση του Swing GUI (2η φάση). Χρησιμοποιεί τα ίδια services με την κονσόλα.
@@ -19,14 +18,11 @@ public final class GuiMain {
     }
 
     public static void main(String[] args) {
-        try {
-            UIManager.setLookAndFeel("javax.swing.plaf.nimbus.NimbusLookAndFeel");
-        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException e) {
-            // μένει η προεπιλεγμένη εμφάνιση της Java
-        }
-        Gui.installGreekTexts();
         GuiMain app = new GuiMain(new Services(DemoData.create()));
-        SwingUtilities.invokeLater(app::login);
+        SwingUtilities.invokeLater(() -> {
+            Theme.install();
+            new LogoSplash().showFor(1500, app::login);
+        });
     }
 
     /** Σύνδεση και μετά το κεντρικό παράθυρο. Μετά την αποσύνδεση ξαναβγαίνει η σύνδεση. */

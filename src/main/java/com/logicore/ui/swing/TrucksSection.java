@@ -23,7 +23,7 @@ public class TrucksSection extends Section {
             t -> new Object[] {t.getPlate(), t.getTruckType().getLabel(), t.getCapacity(),
                 services.orders().loadWaiting(t, null), Gui.yesNo(t.isActive())});
         add(Gui.table(new JTable(trucks)), BorderLayout.CENTER);
-        add(Gui.buttons(button("Νέο φορτηγό", this::newTruck, User.Role.ADMIN)), BorderLayout.SOUTH);
+        actions(button("Νέο φορτηγό", this::newTruck, User.Role.ADMIN));
     }
 
     @Override

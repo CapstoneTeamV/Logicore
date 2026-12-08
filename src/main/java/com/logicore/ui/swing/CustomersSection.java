@@ -12,7 +12,6 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JSplitPane;
@@ -44,19 +43,16 @@ public class CustomersSection extends Section {
                 p.getPosition() == null ? "εκτός αποθήκης" : p.getPosition().getCode(),
                 services.store().openOrderOf(p).map(o -> o.getOrderCode()).orElse("-")});
 
-        JPanel card = new JPanel(new BorderLayout(4, 4));
-        card.setBorder(BorderFactory.createTitledBorder("Καρτέλα πελάτη"));
-        card.add(cardTitle, BorderLayout.NORTH);
-        JPanel tables = new JPanel(new GridLayout(1, 2, 8, 0));
-        tables.add(Gui.table(new JTable(pallets)));
-        tables.add(Gui.table(new JTable(palletDays)));
-        card.add(tables, BorderLayout.CENTER);
-
-        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, Gui.table(customerTable), card);
-        split.setResizeWeight(0.5);
-        add(split, BorderLayout.CENTER);
-        add(Gui.buttons(button("Νέος πελάτης", this::newCustomer, User.Role.CLERK, User.Role.ADMIN)),
-                BorderLayout.SOUTH);
+        RoundedPanel card = Gui.card("Καρτέλα πελάτη");
+        JPanel body = Gui.body(new BorderLayout(4, 6));
+        body.add(cardTitle, BorderLayout.NORTH);
+        JPanel tables = Gui.body(new GridLayout(1, 2, 16, 0));
+        tables.add(Gui.scroll(new JTable(pallets)));
+        tables.add(Gui.scroll(new JTable(palletDays)));
+        body.add(tables, BorderLayout.CENTER);
+        card.add(body, BorderLayout.CENTER);
+        add(Gui.split(JSplitPane.VERTICAL_SPLIT, Gui.table(customerTable), card, 0.45), BorderLayout.CENTER);
+        actions(button("Νέος πελάτης", this::newCustomer, User.Role.CLERK, User.Role.ADMIN));
 
         customerTable.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {

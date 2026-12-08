@@ -22,9 +22,9 @@ public class UsersSection extends Section {
     public UsersSection(Services services, User user) {
         super(services, user, "Χρήστες");
         add(Gui.table(table), BorderLayout.CENTER);
-        add(Gui.buttons(
+        actions(
                 button("Νέος χρήστης", this::newUser, User.Role.ADMIN),
-                button("Ενεργοποίηση / απενεργοποίηση", this::toggle, User.Role.ADMIN)), BorderLayout.SOUTH);
+                button("Ενεργοποίηση / απενεργοποίηση", this::toggle, User.Role.ADMIN));
     }
 
     @Override

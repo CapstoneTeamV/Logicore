@@ -18,7 +18,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
-import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -57,22 +56,19 @@ public class OrdersSection extends Section {
 
     public OrdersSection(Services services, User user) {
         super(services, user, "Παραγγελίες");
-        JPanel card = new JPanel(new BorderLayout(4, 4));
-        card.setBorder(BorderFactory.createTitledBorder("Καρτέλα παραγγελίας"));
-        card.add(cardTitle, BorderLayout.NORTH);
-        JPanel tables = new JPanel(new GridLayout(1, 2, 8, 0));
-        tables.add(Gui.table(new JTable(pallets)));
-        tables.add(Gui.table(new JTable(history)));
-        card.add(tables, BorderLayout.CENTER);
-
-        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, Gui.table(table), card);
-        split.setResizeWeight(0.5);
-        add(split, BorderLayout.CENTER);
-        add(Gui.buttons(
+        RoundedPanel card = Gui.card("Καρτέλα παραγγελίας");
+        JPanel body = Gui.body(new BorderLayout(4, 6));
+        body.add(cardTitle, BorderLayout.NORTH);
+        JPanel tables = Gui.body(new GridLayout(1, 2, 16, 0));
+        tables.add(Gui.scroll(new JTable(pallets)));
+        tables.add(Gui.scroll(new JTable(history)));
+        body.add(tables, BorderLayout.CENTER);
+        card.add(body, BorderLayout.CENTER);
+        add(Gui.split(JSplitPane.VERTICAL_SPLIT, Gui.table(table), card, 0.45), BorderLayout.CENTER);
+        actions(
                 button("Νέα παραγγελία", this::newOrder, User.Role.CLERK),
                 button("Ανάθεση φορτηγού", this::assignTruck, User.Role.WAREHOUSE),
-                button("Αλλαγή κατάστασης / ακύρωση", this::changeStatus, User.Role.CLERK, User.Role.WAREHOUSE)),
-                BorderLayout.SOUTH);
+                button("Αλλαγή κατάστασης / ακύρωση", this::changeStatus, User.Role.CLERK, User.Role.WAREHOUSE));
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 showCard();
@@ -102,7 +98,7 @@ public class OrdersSection extends Section {
             history.setRows(List.of());
             return;
         }
-        cardTitle.setText(o.getOrderCode() + "  " + o.getCustomer() + "  →  " + o.getAddressText() + ", ΤΚ "
+        cardTitle.setText(o.getOrderCode() + "  " + o.getCustomer() + "  ·  Προς: " + o.getAddressText() + ", ΤΚ "
                 + o.getPostalCode() + "   (αριστερά οι παλέτες, δεξιά το ιστορικό)");
         pallets.setRows(o.getPallets());
         history.setRows(o.getHistory());
@@ -171,6 +167,7 @@ public class OrdersSection extends Section {
             customerBox.addActionListener(e -> loadPallets());
             JScrollPane sp = new JScrollPane(palletList);
             sp.setPreferredSize(new Dimension(420, 140));
+            sp.setBorder(new RoundedBorder(Theme.LINE, 8));
             add(Gui.form("Πελάτης:", customerBox, "Παλέτες (Ctrl+κλικ για πολλές):", sp,
                     "ΤΚ (5 ψηφία):", postalCode, "Διεύθυνση:", address, "On Demand (ηη/μμ/εεεε):", onDemand));
             loadPallets();

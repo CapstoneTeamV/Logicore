@@ -17,13 +17,24 @@ public abstract class Section extends JPanel {
 
     protected final transient Services services;
     protected final transient User user;
+    private final JPanel header = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
 
     protected Section(Services services, User user, String title) {
         super(new BorderLayout(8, 8));
         this.services = services;
         this.user = user;
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        add(Gui.title(title), BorderLayout.NORTH);
+        setBackground(Theme.PRIMARY);
+        setBorder(BorderFactory.createEmptyBorder(16, 24, 20, 24));
+        header.setOpaque(false);
+        header.add(Gui.title(title));
+        add(header, BorderLayout.NORTH);
+    }
+
+    /** Τα κουμπιά ενεργειών της οθόνης (οι επιλογές του υπομενού), δίπλα στον τίτλο. */
+    protected void actions(JButton... buttons) {
+        for (JButton b : buttons) {
+            header.add(b);
+        }
     }
 
     /** Ξαναδιαβάζει τα δεδομένα και ενημερώνει τους πίνακες. Καλείται κάθε φορά που ανοίγει η οθόνη. */
@@ -31,7 +42,7 @@ public abstract class Section extends JPanel {
 
     /** Κουμπί που φαίνεται μόνο αν ο χρήστης έχει έναν από τους ρόλους (Τ23). */
     protected JButton button(String text, Runnable action, User.Role... roles) {
-        JButton b = new JButton(text);
+        JButton b = Theme.accentButton(text);
         boolean allowed = roles.length == 0;
         for (User.Role r : roles) {
             allowed |= user.hasRole(r);

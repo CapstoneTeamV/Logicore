@@ -1,6 +1,7 @@
 package com.logicore.ui.swing;
 
 import com.logicore.service.BusinessRuleException;
+import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
@@ -14,6 +15,7 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 
@@ -60,30 +62,82 @@ public final class Gui {
         JOptionPane.showMessageDialog(parent, message, "LogiCore", JOptionPane.INFORMATION_MESSAGE);
     }
 
-    /** Πίνακας με επιλογή μίας γραμμής, μέσα σε scroll. */
-    public static JScrollPane table(JTable table) {
+    /** Πίνακας με επιλογή μίας γραμμής, στο στυλ του θέματος, μέσα σε scroll. */
+    public static JScrollPane scroll(JTable table) {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setFillsViewportHeight(true);
-        table.setRowHeight(24);
         table.getTableHeader().setReorderingAllowed(false);
-        return new JScrollPane(table);
+        Theme.styleTable(table);
+        JScrollPane sp = new JScrollPane(table);
+        sp.getViewport().setBackground(Theme.WHITE);
+        sp.setBorder(BorderFactory.createEmptyBorder());
+        return sp;
     }
 
-    /** Τίτλος ενότητας, π.χ. «Πελάτες». */
+    /** Πίνακας μέσα σε λευκή κάρτα με στρογγυλεμένες γωνίες. */
+    public static JComponent table(JTable table) {
+        RoundedPanel card = new RoundedPanel(new BorderLayout(), Theme.WHITE, 18);
+        card.add(scroll(table), BorderLayout.CENTER);
+        return card;
+    }
+
+    /** Λευκή κάρτα με τίτλο (στη θέση των παλιών TitledBorder). */
+    public static RoundedPanel card(String title) {
+        RoundedPanel card = new RoundedPanel(new BorderLayout(6, 6), Theme.WHITE, 18);
+        JLabel l = new JLabel(title);
+        l.setFont(Theme.font(Font.BOLD, 16));
+        l.setForeground(Theme.PRIMARY);
+        card.add(l, BorderLayout.NORTH);
+        return card;
+    }
+
+    /** Περιεχόμενο κάρτας κάτω από τον τίτλο της. */
+    public static JPanel body(java.awt.LayoutManager layout) {
+        JPanel p = new JPanel(layout);
+        p.setOpaque(false);
+        return p;
+    }
+
+    /** Τίτλος ενότητας, π.χ. «Πελάτες», λευκός πάνω στο μπλε φόντο. */
     public static JLabel title(String text) {
         JLabel l = new JLabel(text);
-        l.setFont(l.getFont().deriveFont(Font.BOLD, 18f));
-        l.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
+        l.setFont(Theme.font(Font.BOLD, 24));
+        l.setForeground(Theme.WHITE);
+        l.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 16));
         return l;
     }
 
-    /** Γραμμή κουμπιών στοιχισμένη αριστερά. */
+    /** Γραμμή κουμπιών στοιχισμένη αριστερά, χωρίς δικό της φόντο. */
     public static JPanel buttons(JButton... buttons) {
-        JPanel p = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 6));
+        JPanel p = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 4));
+        p.setOpaque(false);
         for (JButton b : buttons) {
             p.add(b);
         }
         return p;
+    }
+
+    /** Διαχωριστής δύο περιοχών χωρίς ορατή μπάρα, για να φαίνονται οι κάρτες στο μπλε φόντο. */
+    public static JSplitPane split(int orientation, java.awt.Component a, java.awt.Component b, double weight) {
+        JSplitPane s = new JSplitPane(orientation, a, b);
+        s.setUI(new javax.swing.plaf.basic.BasicSplitPaneUI() {
+            @Override
+            public javax.swing.plaf.basic.BasicSplitPaneDivider createDefaultDivider() {
+                return new javax.swing.plaf.basic.BasicSplitPaneDivider(this) {
+                    private static final long serialVersionUID = 1L;
+
+                    @Override
+                    public void paint(java.awt.Graphics g) {
+                        // διάφανο: φαίνεται το φόντο
+                    }
+                };
+            }
+        });
+        s.setBorder(BorderFactory.createEmptyBorder());
+        s.setOpaque(false);
+        s.setDividerSize(14);
+        s.setResizeWeight(weight);
+        return s;
     }
 
     /**
@@ -92,6 +146,7 @@ public final class Gui {
      */
     public static JPanel form(Object... labelsAndFields) {
         JPanel p = new JPanel(new GridBagLayout());
+        p.setOpaque(false);
         GridBagConstraints c = new GridBagConstraints();
         c.insets = new Insets(4, 4, 4, 4);
         c.anchor = GridBagConstraints.WEST;

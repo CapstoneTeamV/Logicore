@@ -41,10 +41,10 @@ public class ReceiptsSection extends Section {
     public ReceiptsSection(Services services, User user) {
         super(services, user, "Παραλαβές");
         add(Gui.table(table), BorderLayout.CENTER);
-        add(Gui.buttons(
+        actions(
                 button("Αναγγελία παραλαβής", this::announce, User.Role.CLERK),
                 button("Παραλαβή παλετών", this::receive, User.Role.WAREHOUSE),
-                button("Ακύρωση αναγγελίας", this::cancel, User.Role.CLERK)), BorderLayout.SOUTH);
+                button("Ακύρωση αναγγελίας", this::cancel, User.Role.CLERK));
     }
 
     @Override
@@ -88,7 +88,7 @@ public class ReceiptsSection extends Section {
             List<Pallet> created = services.receipts().receive(user, r, form.specs());
             StringBuilder msg = new StringBuilder("Παραλήφθηκαν " + created.size() + " παλέτες:\n");
             for (Pallet p : created) {
-                msg.append(p.getPalletCode()).append(" → θέση ").append(p.getPosition().getCode()).append('\n');
+                msg.append(p.getPalletCode()).append(": θέση ").append(p.getPosition().getCode()).append('\n');
             }
             Gui.info(this, msg.toString());
         }
@@ -132,9 +132,11 @@ public class ReceiptsSection extends Section {
             add(new JLabel("Πελάτης " + receipt.getCustomer() + ", αναμένονται " + receipt.getExpectedPallets()
                     + " παλέτες"), BorderLayout.NORTH);
             JTable t = new JTable(rows);
-            t.setRowHeight(24);
+            Theme.styleTable(t);
             t.getColumnModel().getColumn(1).setCellEditor(new DefaultCellEditor(new JComboBox<>(PalletType.values())));
+            t.setFillsViewportHeight(true);
             JScrollPane sp = new JScrollPane(t);
+            sp.getViewport().setBackground(Theme.WHITE);
             sp.setPreferredSize(new Dimension(460, 200));
             add(sp, BorderLayout.CENTER);
             JButton add = new JButton("+ Παλέτα");

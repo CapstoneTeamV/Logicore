@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -44,13 +43,16 @@ public class WarehouseSection extends Section {
 
     public WarehouseSection(Services services, User user) {
         super(services, user, "Αποθήκη");
-        JPanel occupancy = new JPanel(new GridLayout(1, 3, 12, 0));
-        occupancy.setBorder(BorderFactory.createTitledBorder("Πληρότητα ανά ζώνη"));
+        RoundedPanel occupancyCard = Gui.card("Πληρότητα ανά ζώνη");
+        JPanel occupancy = Gui.body(new GridLayout(1, 3, 24, 0));
+        occupancyCard.add(occupancy, BorderLayout.CENTER);
         for (Zone z : Zone.values()) {
             JProgressBar bar = new JProgressBar();
             bar.setStringPainted(true);
+            bar.setBorderPainted(false);
+            bar.setPreferredSize(new java.awt.Dimension(100, 24));
             bars.put(z, bar);
-            JPanel p = new JPanel(new BorderLayout(4, 4));
+            JPanel p = Gui.body(new BorderLayout(4, 4));
             p.add(new JLabel("Ζώνη " + z.getLabel()), BorderLayout.NORTH);
             p.add(bar, BorderLayout.CENTER);
             occupancy.add(p);
@@ -61,22 +63,20 @@ public class WarehouseSection extends Section {
             zoneFilter.addItem(z);
         }
         zoneFilter.addActionListener(e -> refresh());
-        JPanel posPanel = new JPanel(new BorderLayout(4, 4));
-        posPanel.setBorder(BorderFactory.createTitledBorder("Θέσεις αποθήκευσης"));
-        posPanel.add(Gui.form("Ζώνη:", zoneFilter), BorderLayout.NORTH);
-        posPanel.add(Gui.table(new JTable(positions)), BorderLayout.CENTER);
+        RoundedPanel posPanel = Gui.card("Θέσεις αποθήκευσης");
+        JPanel posBody = Gui.body(new BorderLayout(4, 4));
+        posBody.add(Gui.form("Ζώνη:", zoneFilter), BorderLayout.NORTH);
+        posBody.add(Gui.scroll(new JTable(positions)), BorderLayout.CENTER);
+        posPanel.add(posBody, BorderLayout.CENTER);
 
-        JPanel movPanel = new JPanel(new BorderLayout());
-        movPanel.setBorder(BorderFactory.createTitledBorder("Κινήσεις παλετών"));
-        movPanel.add(Gui.table(new JTable(movements)), BorderLayout.CENTER);
+        RoundedPanel movPanel = Gui.card("Κινήσεις παλετών");
+        movPanel.add(Gui.scroll(new JTable(movements)), BorderLayout.CENTER);
 
-        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, posPanel, movPanel);
-        split.setResizeWeight(0.45);
-        JPanel center = new JPanel(new BorderLayout(8, 8));
-        center.add(occupancy, BorderLayout.NORTH);
-        center.add(split, BorderLayout.CENTER);
+        JPanel center = Gui.body(new BorderLayout(14, 14));
+        center.add(occupancyCard, BorderLayout.NORTH);
+        center.add(Gui.split(JSplitPane.HORIZONTAL_SPLIT, posPanel, movPanel, 0.45), BorderLayout.CENTER);
         add(center, BorderLayout.CENTER);
-        add(Gui.buttons(button("Νέα θέση αποθήκευσης", this::newPosition, User.Role.ADMIN)), BorderLayout.SOUTH);
+        actions(button("Νέα θέση αποθήκευσης", this::newPosition, User.Role.ADMIN));
     }
 
     @Override
