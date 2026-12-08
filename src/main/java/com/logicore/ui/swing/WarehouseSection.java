@@ -103,10 +103,28 @@ public class WarehouseSection extends Section {
     }
 
     private void newPosition() {
-        JTextField code = new JTextField(10);
-        JComboBox<Zone> zone = new JComboBox<>(Zone.values());
-        if (Gui.ask(this, "Νέα θέση αποθήκευσης", Gui.form("Κωδικός θέσης:", code, "Ζώνη:", zone))) {
-            services.masterData().addPosition(user, code.getText(), (Zone) zone.getSelectedItem());
+        PositionForm f = new PositionForm();
+        if (Gui.ask(this, "Νέα θέση αποθήκευσης", f)) {
+            services.masterData().addPosition(user, f.code.getText(), (Zone) f.zone.getSelectedItem());
+        }
+    }
+
+    /** Φόρμα νέας θέσης αποθήκευσης σε ζώνη (Τ13). */
+    public static class PositionForm extends JPanel {
+        private static final long serialVersionUID = 1L;
+        final JTextField code = new JTextField(10);
+        final JComboBox<Zone> zone = new JComboBox<>(Zone.values());
+
+        public PositionForm() {
+            super(new BorderLayout());
+            setOpaque(false);
+            add(Gui.form("Κωδικός θέσης:", code, "Ζώνη:", zone));
+        }
+
+        /** Για τα mockups. */
+        public void fill(String c, int zoneIndex) {
+            code.setText(c);
+            zone.setSelectedIndex(zoneIndex);
         }
     }
 }

@@ -12,7 +12,6 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
@@ -39,7 +38,7 @@ public final class Gui {
             action.run();
             return true;
         } catch (BusinessRuleException | IllegalArgumentException | IllegalStateException e) {
-            JOptionPane.showMessageDialog(parent, e.getMessage(), "LogiCore", JOptionPane.ERROR_MESSAGE);
+            Popup.error(parent, e.getMessage());
             return false;
         }
     }
@@ -52,14 +51,18 @@ public final class Gui {
         javax.swing.UIManager.put("OptionPane.noButtonText", "Όχι");
     }
 
-    /** Δείχνει μια φόρμα σε παράθυρο με ΟΚ / Άκυρο. Επιστρέφει true αν πατήθηκε ΟΚ. */
+    /** Δείχνει μια φόρμα σε pop-up με ΟΚ / Άκυρο, με γκριζαρισμένη την οθόνη από πίσω. */
     public static boolean ask(Component parent, String title, JComponent form) {
-        return JOptionPane.showConfirmDialog(parent, form, title, JOptionPane.OK_CANCEL_OPTION,
-                JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION;
+        return Popup.form(parent, title, form);
     }
 
     public static void info(Component parent, String message) {
-        JOptionPane.showMessageDialog(parent, message, "LogiCore", JOptionPane.INFORMATION_MESSAGE);
+        Popup.info(parent, message);
+    }
+
+    /** Ερώτηση Ναι / Όχι με γκριζαρισμένη την οθόνη από πίσω. */
+    public static boolean confirm(Component parent, String title, String text) {
+        return Popup.confirm(parent, title, text);
     }
 
     /** Πίνακας με επιλογή μίας γραμμής, στο στυλ του θέματος, μέσα σε scroll. */

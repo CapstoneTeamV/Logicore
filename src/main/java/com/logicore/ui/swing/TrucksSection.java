@@ -32,18 +32,36 @@ public class TrucksSection extends Section {
     }
 
     private void newTruck() {
-        JTextField plate = new JTextField(10);
-        JComboBox<TruckType> type = new JComboBox<>(TruckType.values());
-        JTextField capacity = new JTextField(5);
-        if (Gui.ask(this, "Νέο φορτηγό", Gui.form("Πινακίδα:", plate, "Τύπος:", type,
-                "Χωρητικότητα (θέσεις standard):", capacity))) {
+        TruckForm f = new TruckForm();
+        if (Gui.ask(this, "Νέο φορτηγό", f)) {
             double cap;
             try {
-                cap = Double.parseDouble(capacity.getText().trim().replace(',', '.'));
+                cap = Double.parseDouble(f.capacity.getText().trim().replace(',', '.'));
             } catch (NumberFormatException e) {
                 throw new BusinessRuleException("Η χωρητικότητα πρέπει να είναι αριθμός");
             }
-            services.masterData().addTruck(user, plate.getText(), (TruckType) type.getSelectedItem(), cap);
+            services.masterData().addTruck(user, f.plate.getText(), (TruckType) f.type.getSelectedItem(), cap);
+        }
+    }
+
+    /** Φόρμα νέου φορτηγού (Τ19). */
+    public static class TruckForm extends javax.swing.JPanel {
+        private static final long serialVersionUID = 1L;
+        final JTextField plate = new JTextField(10);
+        final JComboBox<TruckType> type = new JComboBox<>(TruckType.values());
+        final JTextField capacity = new JTextField(5);
+
+        public TruckForm() {
+            super(new BorderLayout());
+            setOpaque(false);
+            add(Gui.form("Πινακίδα:", plate, "Τύπος:", type, "Χωρητικότητα (θέσεις standard):", capacity));
+        }
+
+        /** Για τα mockups. */
+        public void fill(String p, int typeIndex, String cap) {
+            plate.setText(p);
+            type.setSelectedIndex(typeIndex);
+            capacity.setText(cap);
         }
     }
 }

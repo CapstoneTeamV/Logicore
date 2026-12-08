@@ -33,14 +33,33 @@ public class UsersSection extends Section {
     }
 
     private void newUser() {
-        JTextField username = new JTextField(15);
-        JTextField fullName = new JTextField(25);
-        JPasswordField password = new JPasswordField(15);
-        JComboBox<User.Role> role = new JComboBox<>(User.Role.values());
-        if (Gui.ask(this, "Νέος χρήστης", Gui.form("Όνομα χρήστη:", username, "Ονοματεπώνυμο:", fullName,
-                "Κωδικός:", password, "Ρόλος:", role))) {
-            services.masterData().addUser(user, username.getText(), fullName.getText(),
-                    new String(password.getPassword()), (User.Role) role.getSelectedItem());
+        UserForm f = new UserForm();
+        if (Gui.ask(this, "Νέος χρήστης", f)) {
+            services.masterData().addUser(user, f.username.getText(), f.fullName.getText(),
+                    new String(f.password.getPassword()), (User.Role) f.role.getSelectedItem());
+        }
+    }
+
+    /** Φόρμα νέου χρήστη με ρόλο (Τ23). */
+    public static class UserForm extends javax.swing.JPanel {
+        private static final long serialVersionUID = 1L;
+        final JTextField username = new JTextField(15);
+        final JTextField fullName = new JTextField(25);
+        final JPasswordField password = new JPasswordField(15);
+        final JComboBox<User.Role> role = new JComboBox<>(User.Role.values());
+
+        public UserForm() {
+            super(new BorderLayout());
+            setOpaque(false);
+            add(Gui.form("Όνομα χρήστη:", username, "Ονοματεπώνυμο:", fullName, "Κωδικός:", password, "Ρόλος:", role));
+        }
+
+        /** Για τα mockups. */
+        public void fill(String u, String name, String pass, int roleIndex) {
+            username.setText(u);
+            fullName.setText(name);
+            password.setText(pass);
+            role.setSelectedIndex(roleIndex);
         }
     }
 

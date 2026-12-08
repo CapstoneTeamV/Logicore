@@ -22,7 +22,6 @@ import javax.swing.DefaultListModel;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JList;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
@@ -138,8 +137,8 @@ public class OrdersSection extends Section {
         }
         if (Gui.ask(this, "Αλλαγή κατάστασης " + o.getOrderCode(), form)) {
             OrderStatus next = (OrderStatus) form.options.getSelectedItem();
-            if (next == OrderStatus.CANCELLED && JOptionPane.showConfirmDialog(this, "Ακύρωση της " + o.getOrderCode()
-                    + ";", "LogiCore", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+            if (next == OrderStatus.CANCELLED && !Gui.confirm(this, "Ακύρωση παραγγελίας", "Να ακυρωθεί η παραγγελία "
+                    + o.getOrderCode() + "; Οι παλέτες της θα είναι ξανά ελεύθερες.")) {
                 return;
             }
             services.orders().changeStatus(user, o, next);
@@ -162,6 +161,7 @@ public class OrdersSection extends Section {
 
         public NewOrderForm(DataStore store) {
             super(new BorderLayout(4, 4));
+            setOpaque(false);
             this.store = store;
             customerBox = new JComboBox<>(store.getCustomers().toArray(new Customer[0]));
             customerBox.addActionListener(e -> loadPallets());
@@ -214,6 +214,7 @@ public class OrdersSection extends Section {
 
         public AssignTruckForm(Services services, CustomerOrder order) {
             super(new BorderLayout(4, 4));
+            setOpaque(false);
             List<Truck> active = new ArrayList<>();
             for (Truck t : services.store().getTrucks()) {
                 if (t.isActive()) {
@@ -223,6 +224,7 @@ public class OrdersSection extends Section {
             truck = new JComboBox<>(active.toArray(new Truck[0]));
             OrderService os = services.orders();
             JPanel loads = new JPanel(new GridLayout(0, 1));
+            loads.setOpaque(false);
             for (Truck t : active) {
                 loads.add(new JLabel(t.getPlate() + ": δεσμευμένες " + os.loadWaiting(t, order) + " από "
                         + t.getCapacity() + " θέσεις"));
@@ -240,6 +242,7 @@ public class OrdersSection extends Section {
 
         public StatusForm(CustomerOrder order, User user) {
             super(new BorderLayout());
+            setOpaque(false);
             for (OrderStatus s : order.getStatus().nextAllowed()) {
                 if (s.requiredRole() == user.getRole()) {
                     options.addItem(s);

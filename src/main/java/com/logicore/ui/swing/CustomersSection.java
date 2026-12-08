@@ -110,7 +110,16 @@ public class CustomersSection extends Section {
 
         public CustomerForm() {
             super(new BorderLayout());
+            setOpaque(false);
             add(Gui.form("Επωνυμία:", name, "ΑΦΜ (9 ψηφία):", vat, "Τηλέφωνο:", phone, "Email:", email));
+        }
+
+        /** Για τα mockups. */
+        public void fill(String n, String v, String p, String e) {
+            name.setText(n);
+            vat.setText(v);
+            phone.setText(p);
+            email.setText(e);
         }
     }
 }

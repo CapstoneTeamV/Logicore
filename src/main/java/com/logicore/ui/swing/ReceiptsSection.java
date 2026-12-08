@@ -75,8 +75,8 @@ public class ReceiptsSection extends Section {
 
     private void cancel() {
         Receipt r = selectedAnnounced();
-        if (javax.swing.JOptionPane.showConfirmDialog(this, "Ακύρωση της " + r.getReceiptCode() + ";", "LogiCore",
-                javax.swing.JOptionPane.YES_NO_OPTION) == javax.swing.JOptionPane.YES_OPTION) {
+        if (Gui.confirm(this, "Ακύρωση αναγγελίας", "Να ακυρωθεί η αναγγελία " + r.getReceiptCode() + " του πελάτη "
+                + r.getCustomer() + ";")) {
             services.receipts().cancel(user, r);
         }
     }
@@ -102,6 +102,7 @@ public class ReceiptsSection extends Section {
 
         public AnnounceForm(List<Customer> customers) {
             super(new BorderLayout());
+            setOpaque(false);
             customer = new JComboBox<>(customers.toArray(new Customer[0]));
             add(Gui.form("Πελάτης:", customer, "Αναμενόμενες παλέτες:", expected));
         }
@@ -129,6 +130,7 @@ public class ReceiptsSection extends Section {
 
         public ReceiveForm(Receipt receipt) {
             super(new BorderLayout(4, 4));
+            setOpaque(false);
             add(new JLabel("Πελάτης " + receipt.getCustomer() + ", αναμένονται " + receipt.getExpectedPallets()
                     + " παλέτες"), BorderLayout.NORTH);
             JTable t = new JTable(rows);
@@ -157,7 +159,7 @@ public class ReceiptsSection extends Section {
             rows.addRow(new Object[] {rows.getRowCount() + 1, type, adr, fragile});
         }
 
-        List<PalletSpec> specs() {
+        public List<PalletSpec> specs() {
             List<PalletSpec> list = new ArrayList<>();
             for (int i = 0; i < rows.getRowCount(); i++) {
                 list.add(new PalletSpec((PalletType) rows.getValueAt(i, 1), (Boolean) rows.getValueAt(i, 2),
