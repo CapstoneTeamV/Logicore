@@ -2,6 +2,7 @@ package com.logicore.ui.swing;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.logicore.model.Customer;
 import com.logicore.model.OrderStatus;
@@ -61,6 +62,10 @@ class SectionsTest {
         // Νέα παραγγελία: μόνο η παλέτα που δεν είναι ήδη σε ανοιχτή παραγγελία
         OrdersSection.NewOrderForm form = new OrdersSection.NewOrderForm(s.store());
         assertEquals(1, form.freePallets.getSize());
+        // Πελάτης χωρίς παλέτες στην αποθήκη: η λίστα είναι άδεια και το λέει
+        form.customerBox.setSelectedIndex(1);
+        assertEquals(0, form.freePallets.getSize());
+        assertTrue(form.hint.getText().startsWith("Ο πελάτης δεν έχει"));
 
         // Παραλαβή: μία γραμμή για κάθε αναμενόμενη παλέτα
         Receipt r = s.receipts().announce(clerk, s.store().findCustomer(1002).orElseThrow(), 3);

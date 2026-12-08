@@ -158,6 +158,7 @@ public class OrdersSection extends Section {
         final JTextField postalCode = new JTextField(5);
         final JTextField address = new JTextField(30);
         final JTextField onDemand = new JTextField(LocalDate.now().format(Gui.DATE), 10);
+        final JLabel hint = new JLabel();
 
         public NewOrderForm(DataStore store) {
             super(new BorderLayout(4, 4));
@@ -168,7 +169,13 @@ public class OrdersSection extends Section {
             JScrollPane sp = new JScrollPane(palletList);
             sp.setPreferredSize(new Dimension(420, 140));
             sp.setBorder(new RoundedBorder(Theme.LINE, 8));
-            add(Gui.form("Πελάτης:", customerBox, "Παλέτες (Ctrl+κλικ για πολλές):", sp,
+            hint.setFont(Theme.font(java.awt.Font.PLAIN, 12));
+            hint.setForeground(Theme.TEXT);
+            JPanel palletBox = new JPanel(new BorderLayout(0, 4));
+            palletBox.setOpaque(false);
+            palletBox.add(sp, BorderLayout.CENTER);
+            palletBox.add(hint, BorderLayout.SOUTH);
+            add(Gui.form("Πελάτης:", customerBox, "Παλέτες (Ctrl+κλικ για πολλές):", palletBox,
                     "ΤΚ (5 ψηφία):", postalCode, "Διεύθυνση:", address, "On Demand (ηη/μμ/εεεε):", onDemand));
             loadPallets();
         }
@@ -196,6 +203,8 @@ public class OrdersSection extends Section {
                     freePallets.addElement(p);
                 }
             }
+            hint.setText(freePallets.isEmpty() ? "Ο πελάτης δεν έχει διαθέσιμες παλέτες στην αποθήκη."
+                    : "Μόνο παλέτες στην αποθήκη που δεν είναι σε άλλη παραγγελία.");
         }
 
         /** Για τα screenshots: συμπληρώνει τη φόρμα. */
