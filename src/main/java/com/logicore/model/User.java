@@ -1,11 +1,21 @@
 package com.logicore.model;
 
+import static com.logicore.util.Validation.requireNonNull;
+import static com.logicore.util.Validation.requireText;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.util.Base64;
+
 /**
- * Χρήστης της εφαρμογής, αντιστοιχεί στον πίνακα app_user.
+ * Χρήστης της εφαρμογής: εργαζόμενος της LogiCore με λογαριασμό και ρόλο (Τ23).
+ * Ο κωδικός κρατιέται μόνο ως hash με salt (Π1.2), ποτέ ως απλό κείμενο.
  */
 public class User {
 
-    /** Ρόλος χρήστη, ίδιες τιμές με το CHECK της στήλης app_user.role (Τ23). */
+    /** Ρόλος χρήστη (Τ23). */
     public enum Role {
         CLERK("Υπάλληλος καταχώρισης"),
         WAREHOUSE("Αποθηκάριος"),
@@ -21,12 +31,19 @@ public class User {
         public String getLabel() {
             return label;
         }
+
+        @Override
+        public String toString() {
+            return label;
+        }
     }
+
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     private Integer userId;         // null μέχρι να αποθηκευτεί
     private String  username;       // για τη σύνδεση, μοναδικό
     private String  fullName;
-    private String  password;       // απλό κείμενο προς το παρόν (στήλη password_hash)
+    private String  passwordHash;   // "salt:hash" σε Base64 (στήλη password_hash)
     private Role    role;
     private boolean active = true;
 
@@ -35,13 +52,12 @@ public class User {
 
     // μόνο τα υποχρεωτικά πεδία, τα υπόλοιπα με setters
     public User(String username, String fullName, String password, Role role) {
-        this.username = requireText(username, "Όνομα χρήστη", 50);
-        this.fullName = requireText(fullName, "Ονοματεπώνυμο", 100);
-        this.password = requireText(password, "Κωδικός", 255);
-        this.role = requireRole(role);
+        setUsername(username);
+        setFullName(fullName);
+        setPassword(password);
+        setRole(role);
     }
 
-    // Η Main γράφει αυτό το id στην παραγγελία (LOrder.ordEmpId).
     public Integer getUserId() {
         return userId;
     }
@@ -66,26 +82,46 @@ public class User {
         this.fullName = requireText(fullName, "Ονοματεπώνυμο", 100);
     }
 
-    public String getPassword() {
-        return password;
+    /** Για τον DAO: το hash όπως είναι αποθηκευμένο. */
+    public String getPasswordHash() {
+        return passwordHash;
     }
 
+    /** Για τον DAO: φορτώνει hash από τη βάση χωρίς να το ξαναυπολογίσει. */
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    /** Αλλάζει τον κωδικό: κρατά νέο salt και το hash, όχι τον ίδιο τον κωδικό. */
     public void setPassword(String password) {
-        this.password = requireText(password, "Κωδικός", 255);
+        String plain = requireText(password, "Κωδικός", 255);
+        byte[] salt = new byte[16];
+        RANDOM.nextBytes(salt);
+        String saltText = Base64.getEncoder().encodeToString(salt);
+        this.passwordHash = saltText + ":" + hash(saltText, plain);
     }
 
-    // Στο demo τυπώνεται με getRole().getLabel(), π.χ. «Υπάλληλος καταχώρισης».
+    /** Στη σύνδεση: true αν ο κωδικός που έγραψε ο χρήστης ταιριάζει. */
+    public boolean checkPassword(String typedPassword) {
+        if (passwordHash == null || typedPassword == null) {
+            return false;
+        }
+        String[] parts = passwordHash.split(":", 2);
+        return parts.length == 2 && MessageDigest.isEqual(
+                parts[1].getBytes(StandardCharsets.UTF_8),
+                hash(parts[0], typedPassword).getBytes(StandardCharsets.UTF_8));
+    }
+
     public Role getRole() {
         return role;
     }
 
     public void setRole(Role role) {
-        this.role = requireRole(role);
+        this.role = requireNonNull(role, "Ρόλος");
     }
 
-    /** Στη σύνδεση: true αν ο κωδικός που έγραψε ο χρήστης ταιριάζει. */
-    public boolean checkPassword(String typedPassword) {
-        return password != null && password.equals(typedPassword);
+    public boolean hasRole(Role r) {
+        return role == r;
     }
 
     public boolean isActive() {
@@ -100,23 +136,19 @@ public class User {
         this.active = true;
     }
 
-    // --- βοηθητικοί έλεγχοι ---
-
-    private static String requireText(String value, String field, int maxLen) {
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(field + ": είναι υποχρεωτικό");
-        }
-        String v = value.trim();
-        if (v.length() > maxLen) {
-            throw new IllegalArgumentException(field + ": έως " + maxLen + " χαρακτήρες");
-        }
-        return v;
+    @Override
+    public String toString() {
+        return fullName + " (" + role.getLabel() + ")";
     }
 
-    private static Role requireRole(Role role) {
-        if (role == null) {
-            throw new IllegalArgumentException("Ο χρήστης πρέπει να έχει ρόλο");
+    private static String hash(String salt, String plain) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            md.update(salt.getBytes(StandardCharsets.UTF_8));
+            byte[] digest = md.digest(plain.getBytes(StandardCharsets.UTF_8));
+            return Base64.getEncoder().encodeToString(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Δεν υπάρχει SHA-256", e);
         }
-        return role;
     }
 }

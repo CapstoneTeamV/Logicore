@@ -1,214 +1,184 @@
-CREATE SCHEMA IF NOT EXISTS `logicore` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-USE `logicore`;
+-- =====================================================================
+-- LogiCore 3PL – Σχεσιακό σχήμα (logicore_db.sql)
+-- Αντιστοιχεί 1 προς 1 στις κλάσεις του πακέτου com.logicore.model.
+-- MySQL 8.0.16+. Βάση: Τελικές Αποφάσεις 22/11/2026 (Τ#, Ε#).
+-- Τα enums της Java αποθηκεύονται με το όνομά τους (π.χ. 'STANDARD').
+-- =====================================================================
 
-SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;
-SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
+CREATE DATABASE IF NOT EXISTS logicore DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+USE logicore;
 
-DROP TABLE IF EXISTS `l_suppliers`;
+-- Χρήστης – class User (enum User.Role), Τ23
+CREATE TABLE app_user (
+    user_id        INT           NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    username       VARCHAR(50)   NOT NULL UNIQUE,
+    full_name      VARCHAR(100)  NOT NULL,
+    password_hash  VARCHAR(255)  NOT NULL,                 -- "salt:hash" (SHA-256, Base64)
+    role           VARCHAR(10)   NOT NULL,
+    is_active      BOOLEAN       NOT NULL DEFAULT TRUE,
+    CONSTRAINT ck_user_role CHECK (role IN ('CLERK','WAREHOUSE','ADMIN','MANAGER'))
+) ENGINE=InnoDB;
 
--- -----------------------------------------------------
--- 1. Table `logicore`.`l_orderstatus`
--- -----------------------------------------------------
-DROP TABLE IF EXISTS `l_orderstatus`;
-CREATE TABLE `l_orderstatus` (
-  `O_Status_ID` INT NOT NULL,
-  `O_Status_Code` VARCHAR(20) NOT NULL,
-  PRIMARY KEY (`O_Status_ID`),
-  UNIQUE INDEX `O_Status_Code_UNIQUE` (`O_Status_Code` DESC) VISIBLE
-) ENGINE = InnoDB;
+-- Πελάτης – class Customer
+CREATE TABLE customer (
+    customer_id    INT           NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    customer_code  INT           NOT NULL UNIQUE,          -- αριθμός, από 1001
+    name           VARCHAR(150)  NOT NULL,
+    vat_number     CHAR(9)       NOT NULL UNIQUE,          -- String στη Java για τα αρχικά 0
+    contact_phone  VARCHAR(20),
+    contact_email  VARCHAR(100),
+    is_active      BOOLEAN       NOT NULL DEFAULT TRUE,
+    CONSTRAINT ck_customer_code CHECK (customer_code >= 1001),
+    CONSTRAINT ck_customer_vat  CHECK (vat_number REGEXP '^[0-9]{9}$')
+) ENGINE=InnoDB;
 
--- -----------------------------------------------------
--- 2. Table `logicore`.`l_receiptstatus`
--- -----------------------------------------------------
-DROP TABLE IF EXISTS `l_receiptstatus`;
-CREATE TABLE `l_receiptstatus` (
-  `R_Status_ID` INT NOT NULL,
-  `R_Status_Code` VARCHAR(20) NOT NULL,
-  PRIMARY KEY (`R_Status_ID`),
-  UNIQUE INDEX `R_Status_Code_UNIQUE` (`R_Status_Code` desc) VISIBLE
-) ENGINE = InnoDB;
+-- Θέση αποθήκευσης – class StoragePosition (enum Zone), Τ12, Τ13, Ε1
+CREATE TABLE storage_position (
+    position_id    INT           NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    code           VARCHAR(20)   NOT NULL UNIQUE,          -- π.χ. ST-001
+    zone           VARCHAR(8)    NOT NULL,
+    is_active      BOOLEAN       NOT NULL DEFAULT TRUE,
+    CONSTRAINT ck_position_zone CHECK (zone IN ('STANDARD','HALF','ADR'))
+) ENGINE=InnoDB;
 
--- -----------------------------------------------------
--- 3. Table `logicore`.`l_employees`
--- -----------------------------------------------------
-DROP TABLE IF EXISTS `l_employees`;
-CREATE TABLE `l_employees` (
-  `emp_id` INT NOT NULL,
-  `emp_code` VARCHAR(20) NOT NULL,
-  `emp_name` VARCHAR(60) NULL,
-  `emp_ord_status_id` INT NOT NULL,
-  `emp_rct_status_id` INT NOT NULL,
-  PRIMARY KEY (`emp_id`),
-  INDEX `emp_ord_status_id_idx` (`emp_ord_status_id` desc) VISIBLE,
-  INDEX `emp_rct_status_id_idx` (`emp_rct_status_id` desc) VISIBLE,
-  CONSTRAINT `l_employees_ibfk_1`
-    FOREIGN KEY (`emp_ord_status_id`)
-    REFERENCES `l_orderstatus` (`O_Status_ID`),
-  CONSTRAINT `l_employees_ibfk_2`
-    FOREIGN KEY (`emp_rct_status_id`)
-    REFERENCES `l_receiptstatus` (`R_Status_ID`)
-) ENGINE = InnoDB;
+-- Φορτηγό – class Truck (enum TruckType), Τ19
+CREATE TABLE truck (
+    truck_id       INT           NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    plate          VARCHAR(15)   NOT NULL UNIQUE,
+    truck_type     VARCHAR(5)    NOT NULL,
+    capacity       DECIMAL(4,1)  NOT NULL,                 -- θέσεις σε ισοδύναμα standard
+    is_active      BOOLEAN       NOT NULL DEFAULT TRUE,
+    CONSTRAINT ck_truck_type     CHECK (truck_type IN ('SMALL','LARGE')),
+    CONSTRAINT ck_truck_capacity CHECK (capacity > 0)
+) ENGINE=InnoDB;
 
--- -----------------------------------------------------
--- 4. Table `logicore`.`l_products`
--- -----------------------------------------------------
-DROP TABLE IF EXISTS `l_products`;
-CREATE TABLE `l_products` (
-  `prd_ID` INT NOT NULL,
-  `prd_code` VARCHAR(20) NOT NULL,
-  `Prd_SSCC` VARCHAR(25) NOT NULL,
-  `prd_PackType_Code` VARCHAR(2) NOT NULL,
-  PRIMARY KEY (`prd_ID`),
-  UNIQUE INDEX `prd_code_UNIQUE` (`prd_code` ASC) VISIBLE,
-  UNIQUE INDEX `Prd_SSCC_UNIQUE` (`Prd_SSCC` ASC) VISIBLE,
-  INDEX `idx_prd_PackType_Code` (`prd_PackType_Code` ASC) VISIBLE,
-  CONSTRAINT `chk_prd_packtype` CHECK (`prd_PackType_Code` IN ('EU', 'ST'))
-) ENGINE = InnoDB;
+-- Παραλαβή – class Receipt (enum ReceiptStatus), Τ18
+CREATE TABLE receipt (
+    receipt_id       INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    receipt_code     VARCHAR(20)  NOT NULL UNIQUE,         -- π.χ. RCT-0001
+    customer_id      INT          NOT NULL,
+    status           VARCHAR(10)  NOT NULL DEFAULT 'ANNOUNCED',
+    expected_pallets INT          NOT NULL,
+    announced_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_by       INT          NOT NULL,
+    received_at      DATETIME,
+    received_by      INT,
+    CONSTRAINT fk_receipt_customer FOREIGN KEY (customer_id) REFERENCES customer(customer_id),
+    CONSTRAINT fk_receipt_creator  FOREIGN KEY (created_by)  REFERENCES app_user(user_id),
+    CONSTRAINT fk_receipt_receiver FOREIGN KEY (received_by) REFERENCES app_user(user_id),
+    CONSTRAINT ck_receipt_status   CHECK (status IN ('ANNOUNCED','RECEIVED','CANCELLED')),
+    CONSTRAINT ck_receipt_expected CHECK (expected_pallets > 0),
+    CONSTRAINT ck_receipt_received CHECK ((status = 'RECEIVED') = (received_at IS NOT NULL AND received_by IS NOT NULL))
+) ENGINE=InnoDB;
 
--- -----------------------------------------------------
--- 5. Table `logicore`.`l_truck`
--- -----------------------------------------------------
-DROP TABLE IF EXISTS `l_truck`;
-CREATE TABLE `l_truck` (
-  `trk_Id` INT NOT NULL,
-  `trk_code` VARCHAR(45) NOT NULL,
-  `trk_area` VARCHAR(45) NOT NULL,
-  PRIMARY KEY (`trk_Id`),
-  UNIQUE INDEX `trk_code_UNIQUE` (`trk_code` ASC) VISIBLE,
-  UNIQUE INDEX `trk_area_UNIQUE` (`trk_area` ASC) VISIBLE
-) ENGINE = InnoDB;
+-- Παλέτα – class Pallet (enum PalletType), Τ7, Τ8, Τ10, Τ11, Τ14
+CREATE TABLE pallet (
+    customer_id    INT           NOT NULL,
+    pallet_code    VARCHAR(30)   NOT NULL,                 -- εσωτερικός κωδικός, π.χ. P00001
+    pallet_type    VARCHAR(8)    NOT NULL,
+    is_adr         BOOLEAN       NOT NULL DEFAULT FALSE,
+    is_fragile     BOOLEAN       NOT NULL DEFAULT FALSE,
+    receipt_id     INT           NOT NULL,
+    position_id    INT           UNIQUE,                   -- NULL = εκτός αποθήκης, μία παλέτα ανά θέση
+    PRIMARY KEY (customer_id, pallet_code),                -- κλειδί πελάτης + κωδικός
+    CONSTRAINT fk_pallet_customer FOREIGN KEY (customer_id) REFERENCES customer(customer_id),
+    CONSTRAINT fk_pallet_receipt  FOREIGN KEY (receipt_id)  REFERENCES receipt(receipt_id),
+    CONSTRAINT fk_pallet_position FOREIGN KEY (position_id) REFERENCES storage_position(position_id),
+    CONSTRAINT ck_pallet_type CHECK (pallet_type IN ('STANDARD','HALF'))
+) ENGINE=InnoDB;
 
--- -----------------------------------------------------
--- 6. Table `logicore`.`l_location`
--- -----------------------------------------------------
-DROP TABLE IF EXISTS `l_location`;
-CREATE TABLE `l_location` (
-  `loc_id` INT NOT NULL,
-  `loc_code` VARCHAR(45) NOT NULL,
-  `loc_Pack_Type` VARCHAR(2) NOT NULL,
-  PRIMARY KEY (`loc_id`),
-  UNIQUE INDEX `loc_code_UNIQUE` (`loc_code` ASC) VISIBLE,
-  INDEX `loc_Pack_Type_idx` (`loc_Pack_Type` ASC) VISIBLE,
-  CONSTRAINT `chk_loc_packtype` CHECK (`loc_Pack_Type` IN ('EU', 'ST')),
-  CONSTRAINT `loc_Pack_Type`
-    FOREIGN KEY (`loc_Pack_Type`)
-    REFERENCES `l_products` (`prd_PackType_Code`)
-    ON DELETE NO ACTION
-    ON UPDATE NO ACTION
-) ENGINE = InnoDB;
+-- Παραγγελία – class CustomerOrder (enum OrderStatus), Τ15, Τ16, Τ20
+CREATE TABLE customer_order (
+    order_id       INT           NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    order_code     VARCHAR(20)   NOT NULL UNIQUE,          -- π.χ. ORD-0001
+    customer_id    INT           NOT NULL,
+    postal_code    CHAR(5)       NOT NULL,
+    address_text   VARCHAR(200)  NOT NULL,
+    on_demand_date DATE          NOT NULL,
+    status         VARCHAR(15)   NOT NULL DEFAULT 'REGISTERED',
+    truck_id       INT,                                    -- NULL μέχρι την ανάθεση
+    created_by     INT           NOT NULL,
+    created_at     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_order_customer (order_id, customer_id),  -- για το σύνθετο FK της order_pallet
+    CONSTRAINT fk_order_customer FOREIGN KEY (customer_id) REFERENCES customer(customer_id),
+    CONSTRAINT fk_order_truck    FOREIGN KEY (truck_id)    REFERENCES truck(truck_id),
+    CONSTRAINT fk_order_creator  FOREIGN KEY (created_by)  REFERENCES app_user(user_id),
+    CONSTRAINT ck_order_postal   CHECK (postal_code REGEXP '^[0-9]{5}$'),
+    CONSTRAINT ck_order_status   CHECK (status IN ('REGISTERED','IN_PROCESS','CHECKED','LOADED',
+                                                   'IN_TRANSIT','DELIVERED','NOT_DELIVERED','CANCELLED')),
+    CONSTRAINT ck_order_truck    CHECK (status IN ('REGISTERED','IN_PROCESS','CHECKED','CANCELLED') OR truck_id IS NOT NULL)
+) ENGINE=InnoDB;
 
--- -----------------------------------------------------
--- 7. Table `logicore`.`l_orders`
--- -----------------------------------------------------
-DROP TABLE IF EXISTS `l_orders`;
-CREATE TABLE `l_orders` (
-  `ord_id` INT NOT NULL,
-  `ord_code` VARCHAR(20) NOT NULL,
-  `ord_status_id` INT NOT NULL,
-  `ord_prd_id` INT NOT NULL,
-  `ord_truck_id` INT NOT NULL,
-  `ord_loc_id` INT NOT NULL,
-  `ord_emp_id` INT NOT NULL,
-  PRIMARY KEY (`ord_id`),
-  UNIQUE INDEX `Order_Code_UNIQUE` (`ord_code` ASC) VISIBLE,
-  INDEX `Order_Status_Id_idx` (`ord_status_id` ASC) VISIBLE,
-  INDEX `Orders_Prd_Id_idx` (`ord_prd_id` ASC) VISIBLE,
-  INDEX `Orders_Truck_Id_idx` (`ord_truck_id` ASC) VISIBLE,
-  INDEX `ord_loc_id_idx` (`ord_loc_id` ASC) VISIBLE,
-  INDEX `ord_emp_id_idx` (`ord_emp_id` ASC) VISIBLE,
-  CONSTRAINT `Order_Status_Id`
-    FOREIGN KEY (`ord_status_id`)
-    REFERENCES `l_orderstatus` (`O_Status_ID`),
-  CONSTRAINT `Orders_Prd_Id`
-    FOREIGN KEY (`ord_prd_id`)
-    REFERENCES `l_products` (`prd_ID`),
-  CONSTRAINT `Orders_Truck_Id`
-    FOREIGN KEY (`ord_truck_id`)
-    REFERENCES `l_truck` (`trk_Id`),
-  CONSTRAINT `ord_loc_id`
-    FOREIGN KEY (`ord_loc_id`)
-    REFERENCES `l_location` (`loc_id`),
-  CONSTRAINT `ord_emp_id`
-    FOREIGN KEY (`ord_emp_id`)
-    REFERENCES `l_employees` (`emp_id`)
-) ENGINE = InnoDB;
+-- Παλέτες παραγγελίας – λίστα CustomerOrder.pallets (M:N), Τ11, Τ17
+-- Το σύνθετο FK εξασφαλίζει ότι η παλέτα ανήκει στον πελάτη της παραγγελίας.
+CREATE TABLE order_pallet (
+    order_id       INT           NOT NULL,
+    customer_id    INT           NOT NULL,
+    pallet_code    VARCHAR(30)   NOT NULL,
+    PRIMARY KEY (order_id, customer_id, pallet_code),
+    CONSTRAINT fk_op_order  FOREIGN KEY (order_id, customer_id)    REFERENCES customer_order(order_id, customer_id) ON DELETE CASCADE,
+    CONSTRAINT fk_op_pallet FOREIGN KEY (customer_id, pallet_code) REFERENCES pallet(customer_id, pallet_code)
+) ENGINE=InnoDB;
 
--- -----------------------------------------------------
--- 8. Table `logicore`.`l_receipts`
--- -----------------------------------------------------
-DROP TABLE IF EXISTS `l_receipts`;
-CREATE TABLE `l_receipts` (
-  `rct_id` INT NOT NULL,
-  `rct_code` VARCHAR(20) NOT NULL,
-  `rct_status_Id` INT NOT NULL,
-  `rct_prd_id` INT NOT NULL,
-  `rct_truck_id` INT NOT NULL,
-  `rct_location_id` INT NOT NULL,
-  `rct_emp_id` INT NOT NULL,
-  PRIMARY KEY (`rct_id`),
-  UNIQUE INDEX `Receipt_Code_UNIQUE` (`rct_code` ASC) VISIBLE,
-  INDEX `Receipt_Status_Id_idx` (`rct_status_Id` ASC) VISIBLE,
-  INDEX `Receipt_Prd_Id_idx` (`rct_prd_id` ASC) VISIBLE,
-  INDEX `Receipt_Truck_Id_idx` (`rct_truck_id` ASC) VISIBLE,
-  INDEX `rct_location_id_idx` (`rct_location_id` ASC) VISIBLE,
-  INDEX `rct_emp_id_idx` (`rct_emp_id` ASC) VISIBLE,
-  CONSTRAINT `Receipt_Status_Id`
-    FOREIGN KEY (`rct_status_Id`)
-    REFERENCES `l_receiptstatus` (`R_Status_ID`),
-  CONSTRAINT `Receipt_Prd_Id`
-    FOREIGN KEY (`rct_prd_id`)
-    REFERENCES `l_products` (`prd_ID`),
-  CONSTRAINT `Receipt_Truck_Id`
-    FOREIGN KEY (`rct_truck_id`)
-    REFERENCES `l_truck` (`trk_Id`),
-  CONSTRAINT `rct_location_id`
-    FOREIGN KEY (`rct_location_id`)
-    REFERENCES `l_location` (`loc_id`),
-  CONSTRAINT `rct_emp_id`
-    FOREIGN KEY (`rct_emp_id`)
-    REFERENCES `l_employees` (`emp_id`)
-) ENGINE = InnoDB;
+-- Ιστορικό κατάστασης – class OrderStatusHistory (λίστα CustomerOrder.history)
+CREATE TABLE order_status_history (
+    history_id     INT           NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    order_id       INT           NOT NULL,
+    from_status    VARCHAR(15),                            -- NULL στην καταχώριση
+    to_status      VARCHAR(15)   NOT NULL,
+    changed_by     INT           NOT NULL,
+    changed_at     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_hist_order FOREIGN KEY (order_id)   REFERENCES customer_order(order_id) ON DELETE CASCADE,
+    CONSTRAINT fk_hist_user  FOREIGN KEY (changed_by) REFERENCES app_user(user_id)
+) ENGINE=InnoDB;
 
--- -----------------------------------------------------
--- 9. Table `logicore`.`l_depositors`
--- -----------------------------------------------------
-DROP TABLE IF EXISTS `l_depositors`;
-CREATE TABLE `l_depositors` (
-  `dpt_id` INT NOT NULL,
-  `dpt_code` VARCHAR(20) NOT NULL,
-  `dpt_ord_id` INT NOT NULL,
-  `dpt_rct_id` INT NOT NULL,
-  PRIMARY KEY (`dpt_id`),
-  INDEX `Customer_Ord_Id_idx` (`dpt_ord_id` ASC) VISIBLE,
-  INDEX `Depostior_Rct_Id_idx` (`dpt_rct_id` ASC) VISIBLE,
-  CONSTRAINT `Customer_Ord_Id`
-    FOREIGN KEY (`dpt_ord_id`)
-    REFERENCES `l_orders` (`ord_id`),
-  CONSTRAINT `Depostior_Rct_Id`
-    FOREIGN KEY (`dpt_rct_id`)
-    REFERENCES `l_receipts` (`rct_id`)
-) ENGINE = InnoDB;
+-- Κίνηση παλέτας – class PalletMovement (enum MovementKind), Τ24
+CREATE TABLE pallet_movement (
+    movement_id    INT           NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    customer_id    INT           NOT NULL,
+    pallet_code    VARCHAR(30)   NOT NULL,
+    kind           VARCHAR(6)    NOT NULL,
+    moved_at       DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    receipt_id     INT,                                    -- για IN
+    order_id       INT,                                    -- για OUT και RETURN
+    user_id        INT           NOT NULL,
+    CONSTRAINT fk_mov_pallet  FOREIGN KEY (customer_id, pallet_code) REFERENCES pallet(customer_id, pallet_code),
+    CONSTRAINT fk_mov_receipt FOREIGN KEY (receipt_id) REFERENCES receipt(receipt_id),
+    CONSTRAINT fk_mov_order   FOREIGN KEY (order_id)   REFERENCES customer_order(order_id),
+    CONSTRAINT fk_mov_user    FOREIGN KEY (user_id)    REFERENCES app_user(user_id),
+    CONSTRAINT ck_mov_kind    CHECK (kind IN ('IN','OUT','RETURN')),
+    CONSTRAINT ck_mov_link    CHECK ((kind = 'IN' AND receipt_id IS NOT NULL AND order_id IS NULL)
+                                  OR (kind <> 'IN' AND order_id IS NOT NULL AND receipt_id IS NULL)),
+    INDEX ix_mov_pallet_time (customer_id, pallet_code, moved_at)
+) ENGINE=InnoDB;
 
-SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
-SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
-
--- -----------------------------------------------------
--- Αρχικά Δεδομένα Status & Ρόλων Χρηστών
--- -----------------------------------------------------
-INSERT INTO `l_orderstatus` (`O_Status_ID`, `O_Status_Code`) VALUES
-(1, 'Σε διεκπεραίωση'),
-(2, 'Ελέγχθηκε'),
-(3, 'Προς φόρτωση'),
-(4, 'Ολοκληρώθηκε'),
-(5, 'Ακυρώθηκε');
-
-INSERT INTO `l_receiptstatus` (`R_Status_ID`, `R_Status_Code`) VALUES
-(1, 'Σε αναμονή'),
-(2, 'Παραλήφθηκε'),
-(3, 'Ακυρώθηκε');
-
-INSERT INTO `l_employees` (`emp_id`, `emp_code`, `emp_name`, `emp_ord_status_id`, `emp_rct_status_id`) VALUES
-(1, 'Admin', NULL, 1, 1),
-(2, 'Υπάλληλος', NULL, 1, 1),
-(3, 'Αποθηκάριος', NULL, 1, 1),
-(4, 'Διευθυντής', NULL, 1, 1);
+-- Παλετοημέρες ανά πελάτη, μήνα και τύπο (Τ25, Τ26, Τ27). Δεν αποθηκεύονται,
+-- υπολογίζονται από τις κινήσεις όπως η PalletDayCalculator: κάθε ημέρα από
+-- IN/RETURN ως OUT μετράει μία φορά, και ως σήμερα αν η παλέτα είναι ακόμη μέσα.
+CREATE VIEW v_pallet_days AS
+WITH RECURSIVE
+ordered AS (
+    SELECT customer_id, pallet_code, kind, moved_at,
+           LEAD(kind)     OVER w AS next_kind,
+           LEAD(moved_at) OVER w AS next_at
+    FROM pallet_movement
+    WINDOW w AS (PARTITION BY customer_id, pallet_code ORDER BY moved_at, movement_id)
+),
+intervals AS (
+    SELECT customer_id, pallet_code, DATE(moved_at) AS d_from,
+           CASE WHEN next_kind = 'OUT' THEN DATE(next_at) ELSE CURRENT_DATE END AS d_to
+    FROM ordered
+    WHERE kind IN ('IN','RETURN')
+),
+days AS (
+    SELECT customer_id, pallet_code, d_from AS day, d_to FROM intervals
+    UNION ALL
+    SELECT customer_id, pallet_code, day + INTERVAL 1 DAY, d_to FROM days WHERE day < d_to
+)
+SELECT d.customer_id,
+       DATE_FORMAT(d.day, '%Y-%m') AS month,
+       p.pallet_type,
+       COUNT(DISTINCT d.pallet_code, d.day) AS pallet_days
+FROM days d
+JOIN pallet p ON p.customer_id = d.customer_id AND p.pallet_code = d.pallet_code
+GROUP BY d.customer_id, DATE_FORMAT(d.day, '%Y-%m'), p.pallet_type;
