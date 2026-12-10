@@ -38,7 +38,8 @@ import java.util.Set;
  * Κάθε ρόλος βλέπει μόνο τις ενότητες και τις επιλογές που του επιτρέπονται (Τ23).
  *
  * <p>Εδώ γίνεται μόνο η είσοδος και η εμφάνιση. Όλοι οι κανόνες είναι στα services
- * ({@code com.logicore.service}), ώστε η κλάση να μην περιέχει επιχειρησιακή λογική.
+ * ({@code com.logicore.service}), ώστε το Swing GUI ({@code com.logicore.ui.swing}) να τα
+ * χρησιμοποιεί όπως είναι.
  */
 public class ConsoleApp {
 

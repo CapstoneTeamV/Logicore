@@ -21,7 +21,7 @@ import java.util.Optional;
 /**
  * Παραγγελίες μεταφοράς: καταχώριση, αλλαγές κατάστασης, ανάθεση φορτηγού.
  * Οι κανόνες που ήταν μέσα στη Main (createOrder, changeStatus, assignTruck, cancelOrder) είναι τώρα εδώ,
- * ώστε η κονσόλα να μην περιέχει επιχειρησιακούς κανόνες.
+ * ώστε να τους χρησιμοποιούν η κονσόλα και το Swing GUI.
  */
 public class OrderService {
 

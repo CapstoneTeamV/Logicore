@@ -12,6 +12,7 @@
 ```bash
 mvn verify          # compile + Checkstyle + tests + SpotBugs + coverage
 mvn exec:java       # τρέχει το com.logicore.Main στο terminal
+mvn exec:java -Dexec.args=gui   # το ίδιο πρόγραμμα με Swing GUI
 ```
 Στο IntelliJ: File → Open → διαλέγεις τον φάκελο. Το αναγνωρίζει αυτόματα ως Maven project.
 
@@ -24,6 +25,7 @@ src/main/java/com/logicore/
 ├── model/     Οντότητες και enums (ενοποιημένο Domain Model, Τελικές Αποφάσεις 22/11)
 ├── service/   Επιχειρησιακοί κανόνες, έλεγχος ρόλων, δεδομένα στη μνήμη (DataStore)
 ├── ui/        Εφαρμογή στο terminal (ConsoleApp, ConsoleInput)
+│   └── swing/ Swing GUI: σύνδεση, κεντρικό παράθυρο και μία οθόνη ανά ενότητα του μενού
 ├── util/      Κοινοί έλεγχοι τιμών (Validation)
 ├── dao/       Πρόσβαση στη βάση με JDBC (επόμενη φάση)
 └── Main.java  Σημείο εκκίνησης
