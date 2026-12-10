@@ -13,13 +13,20 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
- * Τα δεδομένα της εφαρμογής στη μνήμη, στη θέση της βάσης μέχρι να γραφτούν οι DAO.
- * Ένα σημείο για τις λίστες, τα ids (πριν: size()+1 στη Main και static μετρητής στη Receipt)
- * και τις αναζητήσεις. Τα services και τα UI (κονσόλα και Swing) διαβάζουν από εδώ.
+ * Τα δεδομένα της εφαρμογής στη μνήμη. Ένα σημείο για τις λίστες, τα ids και τις αναζητήσεις.
+ * Τα services και τα UI (κονσόλα και Swing) διαβάζουν από εδώ.
+ *
+ * <p>Με μια {@link Persistence} (π.χ. τη βάση MySQL μέσω JDBC) κάθε προσθήκη και κάθε αλλαγή
+ * γράφεται και μόνιμα, και τα ids τα δίνει η βάση. Χωρίς αυτή ({@link Persistence#NONE}) όλα μένουν
+ * στη μνήμη και το id είναι η θέση στη λίστα (1, 2, ...).
  */
 public class DataStore {
+
+    /** Πρώτος αριθμητικός κωδικός πελάτη· οι επόμενοι αυξάνουν κατά 1. */
+    public static final int FIRST_CUSTOMER_CODE = 1001;
 
     private final List<User> users = new ArrayList<>();
     private final List<Customer> customers = new ArrayList<>();
@@ -30,58 +37,185 @@ public class DataStore {
     private final List<CustomerOrder> orders = new ArrayList<>();
     private final List<PalletMovement> movements = new ArrayList<>();
 
-    // --- προσθήκη: δίνει id = θέση στη λίστα (1, 2, ...) ---
+    private Persistence persistence = Persistence.NONE;
+    private int transactionDepth;
+
+    /**
+     * Store πάνω σε μόνιμη αποθήκευση: φορτώνει ό,τι υπάρχει και από εκεί και πέρα γράφει κάθε αλλαγή.
+     * Αν η αποθήκευση είναι άδεια (καινούργια βάση), βάζει τα αρχικά δεδομένα της {@link DemoData}.
+     */
+    public static DataStore open(Persistence persistence) {
+        DataStore store = new DataStore();
+        persistence.loadInto(store);
+        store.persistence = persistence;
+        if (store.users.isEmpty()) {
+            store.transaction(() -> DemoData.fill(store));
+        }
+        return store;
+    }
+
+    /** true αν οι αλλαγές γράφονται και μόνιμα (βάση), false αν μένουν μόνο στη μνήμη. */
+    public boolean isPersistent() {
+        return persistence != Persistence.NONE;
+    }
+
+    // --- προσθήκη: πρώτα στη βάση (που δίνει το id), μετά στη λίστα ---
+    // Αν η βάση αρνηθεί, η λίστα μένει όπως ήταν.
 
     public User add(User u) {
+        persistence.insert(u);
+        if (u.getUserId() == null) {
+            u.setUserId(users.size() + 1);
+        }
         users.add(u);
-        u.setUserId(users.size());
         return u;
     }
 
-    /** Πρώτος αριθμητικός κωδικός πελάτη· οι επόμενοι αυξάνουν κατά 1. */
-    public static final int FIRST_CUSTOMER_CODE = 1001;
-
     /** Αποθηκεύει τον πελάτη και του δίνει αριθμητικό κωδικό (1001, 1002, ...). */
     public Customer add(Customer c) {
+        if (c.getCustomerCode() == null) {
+            c.setCustomerCode(FIRST_CUSTOMER_CODE + customers.size());
+        }
+        persistence.insert(c);
+        if (c.getCustomerId() == null) {
+            c.setCustomerId(customers.size() + 1);
+        }
         customers.add(c);
-        c.setCustomerId(customers.size());
-        c.setCustomerCode(FIRST_CUSTOMER_CODE + customers.size() - 1);
         return c;
     }
 
     public StoragePosition add(StoragePosition p) {
+        persistence.insert(p);
+        if (p.getPositionId() == null) {
+            p.setPositionId(positions.size() + 1);
+        }
         positions.add(p);
-        p.setPositionId(positions.size());
         return p;
     }
 
     public Truck add(Truck t) {
+        persistence.insert(t);
+        if (t.getTruckId() == null) {
+            t.setTruckId(trucks.size() + 1);
+        }
         trucks.add(t);
-        t.setTruckId(trucks.size());
         return t;
     }
 
     public Pallet add(Pallet p) {
+        persistence.insert(p);
         pallets.add(p);
         return p;
     }
 
     public Receipt add(Receipt r) {
+        persistence.insert(r);
+        if (r.getReceiptId() == null) {
+            r.setReceiptId(receipts.size() + 1);
+        }
         receipts.add(r);
-        r.setReceiptId(receipts.size());
         return r;
     }
 
     public CustomerOrder add(CustomerOrder o) {
+        persistence.insert(o);
+        if (o.getOrderId() == null) {
+            o.setOrderId(orders.size() + 1);
+        }
         orders.add(o);
-        o.setOrderId(orders.size());
         return o;
     }
 
     public PalletMovement add(PalletMovement m) {
+        persistence.insert(m);
+        if (m.getMovementId() == null) {
+            m.setMovementId(movements.size() + 1);
+        }
         movements.add(m);
-        m.setMovementId(movements.size());
         return m;
+    }
+
+    // --- αλλαγές: τα services αλλάζουν το αντικείμενο και μετά το γράφουν εδώ ---
+
+    public void update(User u) {
+        persistence.update(u);
+    }
+
+    public void update(Receipt r) {
+        persistence.update(r);
+    }
+
+    public void update(Pallet p) {
+        persistence.update(p);
+    }
+
+    public void update(CustomerOrder o) {
+        persistence.update(o);
+    }
+
+    /**
+     * Τρέχει μια ενέργεια ως μία συναλλαγή (transaction): ή γράφονται όλες οι αλλαγές ή καμία.
+     * Αν η ενέργεια αποτύχει, γίνεται rollback. Αν απέτυχε η βάση, η μνήμη ξαναφορτώνεται από τη βάση,
+     * ώστε να μη μείνουν μισές αλλαγές στα αντικείμενα. Μια συναλλαγή μέσα σε άλλη ανήκει στην εξωτερική.
+     */
+    public <T> T transaction(Supplier<T> action) {
+        if (transactionDepth > 0) {
+            return action.get();
+        }
+        transactionDepth++;
+        try {
+            persistence.begin();
+            T result = action.get();
+            persistence.commit();
+            return result;
+        } catch (RuntimeException e) {
+            safeRollback();
+            if (e instanceof DataAccessException) {
+                reload();
+            }
+            throw e;
+        } finally {
+            transactionDepth--;
+        }
+    }
+
+    /** Όπως η {@link #transaction(Supplier)}, για ενέργεια χωρίς αποτέλεσμα. */
+    public void transaction(Runnable action) {
+        transaction(() -> {
+            action.run();
+            return null;
+        });
+    }
+
+    private void safeRollback() {
+        try {
+            persistence.rollback();
+        } catch (DataAccessException ignored) {
+            // η σύνδεση μπορεί να έχει ήδη χαθεί· το αρχικό σφάλμα είναι αυτό που μετράει
+            return;
+        }
+    }
+
+    /** Αδειάζει τις λίστες και τις ξαναγεμίζει από τη μόνιμη αποθήκευση. */
+    private void reload() {
+        if (!isPersistent()) {
+            return;
+        }
+        Persistence p = persistence;
+        persistence = Persistence.NONE;    // το φόρτωμα δεν ξαναγράφει ό,τι διαβάζει
+        users.clear();
+        customers.clear();
+        positions.clear();
+        trucks.clear();
+        pallets.clear();
+        receipts.clear();
+        orders.clear();
+        movements.clear();
+        try {
+            p.loadInto(this);
+        } finally {
+            persistence = p;
+        }
     }
 
     // --- λίστες μόνο για ανάγνωση ---

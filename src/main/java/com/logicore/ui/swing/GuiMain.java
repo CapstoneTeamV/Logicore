@@ -1,12 +1,12 @@
 package com.logicore.ui.swing;
 
 import com.logicore.model.User;
-import com.logicore.service.DemoData;
+import com.logicore.service.DataStore;
 import com.logicore.service.Services;
 import javax.swing.SwingUtilities;
 
 /**
- * Εκκίνηση του Swing GUI (2η φάση). Χρησιμοποιεί τα ίδια services με την κονσόλα.
+ * Εκκίνηση του Swing GUI. Χρησιμοποιεί τα ίδια services και τα ίδια δεδομένα (βάση ή μνήμη) με την κονσόλα.
  * Τρέχει με {@code mvn exec:java -Dexec.args=gui} ή απευθείας από αυτή την κλάση.
  */
 public final class GuiMain {
@@ -17,8 +17,14 @@ public final class GuiMain {
         this.services = services;
     }
 
+    /** Εκκίνηση μόνο του GUI, με τα δεδομένα από τη βάση ή τη μνήμη όπως η {@link com.logicore.Main}. */
     public static void main(String[] args) {
-        GuiMain app = new GuiMain(new Services(DemoData.create()));
+        com.logicore.Main.main(new String[] {"gui"});
+    }
+
+    /** Ξεκινά το GUI πάνω σε αυτά τα δεδομένα. */
+    public static void start(DataStore store) {
+        GuiMain app = new GuiMain(new Services(store));
         SwingUtilities.invokeLater(() -> {
             Theme.install();
             new LogoSplash().showFor(1500, app::login);
