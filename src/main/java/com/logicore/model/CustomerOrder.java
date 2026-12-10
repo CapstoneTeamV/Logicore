@@ -49,6 +49,34 @@ public class CustomerOrder {
     }
 
     /** Δεσμεύει παλέτα στην παραγγελία. Πρέπει να είναι του ίδιου πελάτη (Τ17). */
+    /**
+     * Παραγγελία όπως είναι αποθηκευμένη στη βάση (για τον DAO). Το ιστορικό ξεκινά άδειο
+     * και γεμίζει με {@link #restoreHistory(OrderStatusHistory)}.
+     */
+    public static CustomerOrder restore(Integer id, String code, Customer customer, String postalCode,
+                                        String addressText, LocalDate onDemandDate, User createdBy,
+                                        LocalDateTime createdAt) {
+        CustomerOrder o = new CustomerOrder(code, customer, postalCode, addressText, onDemandDate, createdBy);
+        o.orderId = id;
+        o.createdAt = requireNonNull(createdAt, "Χρόνος καταχώρισης");
+        o.history.clear();
+        return o;
+    }
+
+    /** Τρέχουσα κατάσταση και φορτηγό από τη βάση (για τον DAO). */
+    public void restoreState(OrderStatus loadedStatus, Truck loadedTruck) {
+        this.status = requireNonNull(loadedStatus, "Κατάσταση παραγγελίας");
+        this.truck = loadedTruck;
+    }
+
+    /** Μία εγγραφή ιστορικού από τη βάση, με τη σειρά που γράφτηκαν (για τον DAO). */
+    public void restoreHistory(OrderStatusHistory entry) {
+        if (entry.getOrder() != this) {
+            throw new IllegalArgumentException("Το ιστορικό ανήκει σε άλλη παραγγελία");
+        }
+        history.add(entry);
+    }
+
     public void addPallet(Pallet pallet) {
         requireNonNull(pallet, "Παλέτα");
         if (!pallet.getCustomer().equals(customer)) {

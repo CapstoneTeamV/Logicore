@@ -49,9 +49,8 @@ public abstract class Section extends JPanel {
         }
         b.setVisible(allowed);
         b.addActionListener(e -> {
-            if (Gui.run(this, action)) {
-                refresh();
-            }
+            Gui.run(this, action);
+            refresh();      // και μετά από αποτυχία: τα δεδομένα μπορεί να ξαναφορτώθηκαν από τη βάση
         });
         return b;
     }
