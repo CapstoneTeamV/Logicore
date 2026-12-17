@@ -12,9 +12,9 @@ class CustomerTest {
 
     @Test
     void newCustomerKeepsValuesAndIsActive() {
-        Customer c = new Customer("HOMEMARKT", "Home Market", "094123456");
+        Customer c = new Customer("Home Market", "094123456");
 
-        assertEquals("HOMEMARKT", c.getCustomerCode());
+        assertNull(c.getCustomerCode());          // τον δίνει το σύστημα στην αποθήκευση
         assertEquals("Home Market", c.getName());
         assertEquals("094123456", c.getVatNumber());
         assertNull(c.getCustomerId());
@@ -23,7 +23,7 @@ class CustomerTest {
 
     @Test
     void vatMustHaveNineDigits() {
-        Customer c = new Customer("HOMEMARKT", "Home Market", "094123456");
+        Customer c = new Customer("Home Market", "094123456");
 
         assertThrows(IllegalArgumentException.class, () -> c.setVatNumber("12345"));
         assertThrows(IllegalArgumentException.class, () -> c.setVatNumber("12345678A"));
@@ -33,12 +33,12 @@ class CustomerTest {
     @Test
     void nameIsRequired() {
         assertThrows(IllegalArgumentException.class,
-                () -> new Customer("HOMEMARKT", "  ", "094123456"));
+                () -> new Customer("  ", "094123456"));
     }
 
     @Test
     void emptyPhoneBecomesNullAndBadEmailIsRejected() {
-        Customer c = new Customer("HOMEMARKT", "Home Market", "094123456");
+        Customer c = new Customer("Home Market", "094123456");
 
         c.setContactPhone("");
         assertNull(c.getContactPhone());
@@ -49,8 +49,17 @@ class CustomerTest {
     }
 
     @Test
+    void customerCodeIsAPositiveNumber() {
+        Customer c = new Customer("Home Market", "094123456");
+
+        c.setCustomerCode(1001);
+        assertEquals(1001, c.getCustomerCode());
+        assertThrows(IllegalArgumentException.class, () -> c.setCustomerCode(0));
+    }
+
+    @Test
     void deactivateAndActivate() {
-        Customer c = new Customer("HOMEMARKT", "Home Market", "094123456");
+        Customer c = new Customer("Home Market", "094123456");
 
         c.deactivate();
         assertFalse(c.isActive());

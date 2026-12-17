@@ -1,0 +1,8 @@
+digraph F { graph [rankdir=LR, fontname="Open Sans", dpi=200, nodesep=0.3, ranksep=0.35, bgcolor=white];
+node [shape=box, style="rounded,filled", fillcolor="#005587", fontcolor=white, fontname="Open Sans", fontsize=10, color="#005587", margin="0.12,0.06"];
+edge [color="#33475b", fontname="Open Sans", fontsize=8.5];
+a [label="Αναγγελία\nπαραλαβής\n(Υπάλληλος)"]; b [label="Παραλαβή\nπαλετών\n(Αποθηκάριος)"]; c [label="Παλέτα σε θέση\nτης ζώνης της"];
+d [label="Νέα παραγγελία\n(Υπάλληλος)"]; e [label="Ανάθεση φορτηγού\n(Αποθηκάριος)"]; f [label="Φόρτωση\n(Αποθηκάριος)"]; g [label="Παράδοση ή\nμη παράδοση\n(Υπάλληλος)"];
+a -> b; b -> c [label="κωδικός Pxxxxx,\nκίνηση IN"]; c -> d [label="δέσμευση\nπαλετών"]; d -> e [label="έλεγχος\nχωρητικότητας"]; e -> f; f -> g [label="κίνηση OUT,\nελεύθερη θέση"];
+g -> c [label="μη παράδοση:\nκίνηση RETURN, νέα θέση", style=dashed, constraint=false];
+}

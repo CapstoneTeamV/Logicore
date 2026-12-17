@@ -1,122 +1,82 @@
 package com.logicore.model;
 
-import java.time.ZonedDateTime;
+import static com.logicore.util.Validation.requireNonNull;
+import static com.logicore.util.Validation.requireText;
+
+import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Scanner;
+import java.util.Collections;
+import java.util.List;
 
-// κλάση παραλάβής παραγγελίας
-
+/**
+ * Παραλαβή: αναγγελία και είσοδος παλετών ενός πελάτη στην αποθήκη.
+ * Αναγγέλλει ο Υπάλληλος, παραλαμβάνει ο Αποθηκάριος, ακύρωση μόνο πριν φτάσουν (Τ17, Τ18).
+ *
+ * <p>Η είσοδος από κονσόλα (readInteger, readString...) έφυγε από εδώ και είναι
+ * στο {@code com.logicore.ui.ConsoleInput}.
+ */
 public class Receipt {
 
-    // temporary, must be replaced by database
-    private static int id_counter = 0;
-
-    // NOT FINAL!
-    private int receiptID;
+    private Integer receiptId;
     private String receiptCode;
-
-    // customer_id
     private Customer customer;
+    private ReceiptStatus status = ReceiptStatus.ANNOUNCED;
+    private int expectedPallets;              // πόσες δήλωσε ο πελάτης ότι θα φέρει
+    private LocalDateTime announcedAt;
+    private User createdBy;
+    private LocalDateTime receivedAt;
+    private User receivedBy;
+    private final List<Pallet> pallets = new ArrayList<>();
 
-    // created_by
-    private User creator;
-
-    // reveived_by
-    private User receiver;
-
-    private ReceiptStatus.Status status;
-
-    // NOT FINAL!
-    private ZonedDateTime announcedAt;
-    private ZonedDateTime receivedAt;
-
-    private ArrayList<Pallet> pallets;
-
-    // constructor
-
-    public Receipt(User creator, Customer customer) {
-        this.receiptID = ++Receipt.id_counter;
-
-        this.creator = creator;
-        this.customer = customer;
-
-        this.announcedAt = ZonedDateTime.now();
-        this.status = ReceiptStatus.Status.ANNOUNCED;
+    public Receipt() {
     }
 
-    // public void addPallet(Pallet pallet) {
-    // pallets.add(pallet);
-    // }
-
-    // Βοηθητικές συναρτήσεις για επικύρωση string & int (να μπουν σε βοηθητική
-    // κλάση για να τις έχουν πρόσβαση εύκολα όλοι)
-
-    public static int readInteger(String prompt, int minimum, int maximum) {
-        Scanner in = new Scanner(System.in);
-        int integer;
-        while (true) {
-            System.out.println(prompt);
-            integer = in.nextInt();
-            if (minimum != 0 && integer < minimum) {
-                System.out.println("Minimum: " + minimum);
-                continue;
-            }
-            if (maximum != 0 && integer > maximum) {
-                System.out.println("Maximum: " + maximum);
-                continue;
-            }
-            break;
+    public Receipt(String receiptCode, Customer customer, int expectedPallets, User createdBy) {
+        this.receiptCode = requireText(receiptCode, "Κωδικός παραλαβής", 20);
+        this.customer = requireNonNull(customer, "Πελάτης");
+        this.createdBy = requireNonNull(createdBy, "Χρήστης");
+        if (expectedPallets <= 0) {
+            throw new IllegalArgumentException("Οι αναμενόμενες παλέτες πρέπει να είναι πάνω από 0");
         }
-
-        in.close();
-        return integer;
+        this.expectedPallets = expectedPallets;
+        this.announcedAt = LocalDateTime.now();
     }
 
-    public static String readString(String prompt, int minLength) {
-        Scanner in = new Scanner(System.in);
-        String string;
-        while (true) {
-            System.out.println(prompt);
-            string = in.nextLine().trim();
-            if (string.length() > minLength)
-                break;
-            System.out.println("Minimum: " + minLength + "characters!");
+    /** Προσθέτει παλέτα στην παραλαβή και ενημερώνει και την παλέτα (pallet.receipt). */
+    public void addPallet(Pallet pallet) {
+        requireNonNull(pallet, "Παλέτα");
+        if (!pallet.getCustomer().equals(customer)) {
+            throw new IllegalArgumentException("Η παλέτα ανήκει σε άλλον πελάτη");
         }
-
-        in.close();
-        return string;
+        pallets.add(pallet);
+        pallet.setReceipt(this);
     }
 
-    public static boolean readBoolean(String prompt) {
-        Scanner in = new Scanner(System.in);
-        System.out.println(prompt);
-        in.close();
-        return in.nextBoolean();
+    /** Ολοκληρώνει την παραλαβή. */
+    public void markReceived(User receiver) {
+        if (status != ReceiptStatus.ANNOUNCED) {
+            throw new IllegalStateException("Η παραλαβή " + receiptCode + " είναι " + status.getLabel());
+        }
+        this.receivedBy = requireNonNull(receiver, "Χρήστης");
+        this.receivedAt = LocalDateTime.now();
+        this.status = ReceiptStatus.RECEIVED;
     }
 
-    // παραλαβή παραγγελίας
-
-    public void ReceiveReceipt(User receiver) {
-        receivedAt = ZonedDateTime.now();
-        this.receiver = receiver;
-        this.status = ReceiptStatus.Status.RECEIVED;
-
+    /** Ακύρωση αναγγελίας: μόνο πριν φτάσουν οι παλέτες (Τ18). */
+    public void cancel() {
+        if (status != ReceiptStatus.ANNOUNCED) {
+            throw new IllegalStateException("Ακύρωση μόνο πριν την παραλαβή. Η " + receiptCode + " είναι "
+                    + status.getLabel());
+        }
+        this.status = ReceiptStatus.CANCELLED;
     }
 
-    // Σε αναμονή για δημιουργεία createNewPallet
-    public static Receipt createNewReceipt(User creator, Customer customer) {
-        Receipt receipt = new Receipt(creator, customer);
-        receipt.setReceiptCode(readString("Εισάγετε κωδικό παραλαβής: ", 3));
-        // while (readBoolean("Θέλετε να εισάγετε παλλέτα;")) {
-        // Pallet pallet = Pallet.createNewPallet();
-        // receipt.addPallet(pallet);
-        // }
-        return receipt;
+    public Integer getReceiptId() {
+        return receiptId;
     }
-    // Getters
 
-    public int getReceiptId() {
-        return receiptID;
+    public void setReceiptId(Integer receiptId) {
+        this.receiptId = receiptId;
     }
 
     public String getReceiptCode() {
@@ -127,58 +87,38 @@ public class Receipt {
         return customer;
     }
 
-    public User getCreator() {
-        return creator;
+    public ReceiptStatus getStatus() {
+        return status;
     }
 
-    public User getReceiver() {
-        return receiver;
+    public int getExpectedPallets() {
+        return expectedPallets;
     }
 
-    public ZonedDateTime getAnnouncedAt() {
+    public LocalDateTime getAnnouncedAt() {
         return announcedAt;
     }
 
-    public ZonedDateTime getReceivedAt() {
+    public User getCreatedBy() {
+        return createdBy;
+    }
+
+    public LocalDateTime getReceivedAt() {
         return receivedAt;
     }
 
-    public ArrayList<Pallet> getPallets() {
-        return pallets;
+    public User getReceivedBy() {
+        return receivedBy;
     }
 
-    // Setters
-
-    // public void setReceiptID(int receiptID) {
-    // this.receiptID = receiptID;
-    // }
-
-    public void setReceiptCode(String receiptCode) {
-        this.receiptCode = receiptCode;
+    /** Οι παλέτες της παραλαβής (μόνο για ανάγνωση: προσθήκη με addPallet). */
+    public List<Pallet> getPallets() {
+        return Collections.unmodifiableList(pallets);
     }
 
-    public void setCustomer(Customer customer) {
-        this.customer = customer;
+    @Override
+    public String toString() {
+        return receiptCode + " " + customer.getCustomerCode() + " " + status.getLabel()
+                + " (" + pallets.size() + "/" + expectedPallets + " παλέτες)";
     }
-
-    public void setCreator(User creator) {
-        this.creator = creator;
-    }
-
-    public void setReceiver(User receiver) {
-        this.receiver = receiver;
-    }
-
-    public void setStatus(ReceiptStatus.Status status) {
-        this.status = status;
-    }
-
-    public void setReceivedAt(ZonedDateTime receivedAt) {
-        this.receivedAt = receivedAt;
-    }
-
-    // public void setPallets(ArrayList<Pallet> pallets) {
-    // this.pallets = pallets;
-    // }
-
 }

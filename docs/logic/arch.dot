@@ -1,0 +1,18 @@
+digraph A { graph [rankdir=TB, fontname="Open Sans", dpi=200, nodesep=0.35, ranksep=0.45, bgcolor=white];
+node [shape=box, style="rounded,filled", fontname="Open Sans", fontsize=10, margin="0.15,0.07"];
+edge [color="#33475b", arrowhead=vee];
+subgraph cluster_ui { label="Παρουσίαση (ui)"; fontname="Open Sans Semibold"; fontcolor="#005587"; color="#c8d2dc"; style=rounded;
+ ui [label="ConsoleApp · ConsoleInput\nμενού ανά ρόλο, είσοδος και εμφάνιση", fillcolor="#e8f0f6", color="#005587"]; }
+subgraph cluster_sv { label="Επιχειρησιακή λογική (service)"; fontname="Open Sans Semibold"; fontcolor="#005587"; color="#c8d2dc"; style=rounded;
+ auth [label="AuthService\nσύνδεση, έλεγχος ρόλου", fillcolor="#005587", fontcolor=white, color="#005587"];
+ md [label="MasterDataService\nπελάτες, χρήστες,\nθέσεις, φορτηγά", fillcolor="#005587", fontcolor=white, color="#005587"];
+ rs [label="ReceiptService\nαναγγελία, παραλαβή,\nακύρωση", fillcolor="#005587", fontcolor=white, color="#005587"];
+ os [label="OrderService\nπαραγγελία, φορτηγό,\nκαταστάσεις", fillcolor="#005587", fontcolor=white, color="#005587"];
+ pd [label="PalletDayCalculator\nπαλετοημέρες", fillcolor="#005587", fontcolor=white, color="#005587"]; }
+subgraph cluster_m { label="Μοντέλο (model) και δεδομένα"; fontname="Open Sans Semibold"; fontcolor="#005587"; color="#c8d2dc"; style=rounded;
+ model [label="Customer · User · Receipt · Pallet · StoragePosition\nCustomerOrder · OrderStatusHistory · PalletMovement · Truck\nκανόνες ενός αντικειμένου", fillcolor="#eef6ea", color="#43B02A"];
+ ds [label="DataStore\nσυλλογές και αναζητήσεις", fillcolor="#eef6ea", color="#43B02A"]; }
+db [label="Σχεσιακή βάση MySQL\nlogicore_db.sql", shape=cylinder, fillcolor="#f4f7fa", color="#7a8794"];
+ui -> {auth md rs os pd}; {md rs os} -> auth [style=dashed, label=" ρόλος", fontsize=8, fontname="Open Sans"];
+{md rs os pd} -> model; {md rs os pd} -> ds; ds -> db [style=dotted, label=" ίδια δομή\n (πακέτο dao)", fontsize=8, fontname="Open Sans"];
+}

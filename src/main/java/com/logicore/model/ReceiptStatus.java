@@ -1,45 +1,26 @@
 package com.logicore.model;
 
-// κλάση για την κατάσταση παραλαβής
-public abstract class ReceiptStatus {
-    private int statusID;
-    private int code;
-    private String labelGR;
+/**
+ * Κατάσταση παραλαβής (Τ18). Πριν ήταν abstract κλάση με ένα enum μέσα της.
+ */
+public enum ReceiptStatus {
+    ANNOUNCED("Αναγγέλθηκε"),
+    RECEIVED("Παραλήφθηκε"),
+    CANCELLED("Ακυρώθηκε");
 
-    public int getCode() {
-        return code;
-    }
+    private final String label;
 
-    public void setCode(int code) {
-        this.code = code;
-    }
-
-    public String getLabelGR() {
-        return labelGR;
-    }
-
-    public void setLabelGR(String labelGR) {
-        this.labelGR = labelGR;
-    }
-
-    public enum Status {
-        ANNOUNCED,
-        RECEIVED,
-        CANCELLED,
-    }
-
-    public int getStatusID() {
-        return statusID;
+    ReceiptStatus(String label) {
+        this.label = label;
     }
 
     public String getLabel() {
-        return labelGR;
+        return label;
     }
 
-    // αλλαγή κατάστασης
-
-    public void ChangeStatus() {
-
+    /** Στις λίστες επιλογής (π.χ. JComboBox) φαίνεται η ελληνική ετικέτα. */
+    @Override
+    public String toString() {
+        return label;
     }
-
 }

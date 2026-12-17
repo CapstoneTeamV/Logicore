@@ -1,22 +1,30 @@
 package com.logicore.model;
 
+import static com.logicore.util.Validation.requireNonNull;
+import static com.logicore.util.Validation.requireText;
+
 /**
- * Φορτηγό: το όχημα που εκτελεί τις αποστολές.
+ * Φορτηγό (Τ19): πινακίδα, τύπος (2 μεγέθη) και χωρητικότητα σε ισοδύναμα standard
+ * (1 half = ½ θέση). Η χωρητικότητα είναι απλό πεδίο (Ε2), γι' αυτό δεν υπάρχει
+ * πια χωριστή κλάση TruckPosition.
  */
 public class Truck {
 
-    private Integer truckId;     // κωδικος του φορτηγού
-    private String plate;   // πινακίδα, π.χ. ΙΚΥ-1234 (στο demo η Main ψάχνει με αυτήν, findTruck)
-    private String truckType;   // SMALL ή LARGE
-    private double capacity;    // χωρητικότητα σε ισοδύναμα Standard
+    private Integer truckId;
+    private String plate;          // πινακίδα, π.χ. ΙΚΥ-1234
+    private TruckType truckType;
+    private double capacity;       // θέσεις σε ισοδύναμα standard
+    private boolean active = true;
 
-    // Νέο φορτηγό χωρίς id. Το truckId το δίνει αργότερα η Main.addTruck().
-    public Truck(String plate, String truckType, double capacity) {
-        this.plate = plate;
-        this.truckType = truckType;
-        this.capacity = capacity;
+    public Truck() {
     }
-    // getters και setters 
+
+    public Truck(String plate, TruckType truckType, double capacity) {
+        setPlate(plate);
+        setTruckType(truckType);
+        setCapacity(capacity);
+    }
+
     public Integer getTruckId() {
         return truckId;
     }
@@ -30,15 +38,15 @@ public class Truck {
     }
 
     public void setPlate(String plate) {
-        this.plate = plate;
+        this.plate = requireText(plate, "Πινακίδα", 15).toUpperCase();
     }
 
-    public String getTruckType() {
+    public TruckType getTruckType() {
         return truckType;
     }
 
-    public void setTruckType(String truckType) {
-        this.truckType = truckType;
+    public void setTruckType(TruckType truckType) {
+        this.truckType = requireNonNull(truckType, "Τύπος φορτηγού");
     }
 
     public double getCapacity() {
@@ -46,6 +54,26 @@ public class Truck {
     }
 
     public void setCapacity(double capacity) {
+        if (capacity <= 0) {
+            throw new IllegalArgumentException("Η χωρητικότητα πρέπει να είναι πάνω από 0");
+        }
         this.capacity = capacity;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void deactivate() {
+        this.active = false;
+    }
+
+    public void activate() {
+        this.active = true;
+    }
+
+    @Override
+    public String toString() {
+        return plate + " " + truckType.getLabel() + ", " + capacity + " θέσεις";
     }
 }

@@ -1,0 +1,14 @@
+digraph S { graph [rankdir=LR, fontname="Open Sans", dpi=200, nodesep=0.5, ranksep=0.7, bgcolor=white];
+node [shape=box, style="rounded,filled", fillcolor="#005587", fontcolor=white, fontname="Open Sans Semibold", fontsize=11, color="#005587", margin="0.18,0.08"];
+edge [fontname="Open Sans", fontsize=9, color="#33475b", fontcolor="#1f2d3a"];
+start [shape=circle, label="", width=0.2, style=filled, fillcolor="#1f2d3a"];
+REG [label="Καταχωρίστηκε"]; INP [label="Σε διεκπεραίωση"]; CHK [label="Ελέγχθηκε"]; LOA [label="Φορτώθηκε"]; TRA [label="Σε μεταφορά"];
+DEL [label="Παραδόθηκε", fillcolor="#43B02A", color="#43B02A"]; NOT [label="Δεν παραδόθηκε"]; CAN [label="Ακυρώθηκε", fillcolor="#7a8794", color="#7a8794"];
+start -> REG [label="Υπάλληλος\nνέα παραγγελία"];
+REG -> INP [label="Αποθηκάριος"]; INP -> CHK [label="Αποθηκάριος"];
+CHK -> LOA [label="Αποθηκάριος\n(απαιτεί φορτηγό)\nέξοδος OUT, αποδέσμευση θέσεων"];
+LOA -> TRA [label="Αποθηκάριος"]; TRA -> DEL [label="Υπάλληλος"]; TRA -> NOT [label="Υπάλληλος\nεπιστροφή RETURN, νέα θέση"];
+NOT -> INP [label="Αποθηκάριος\nεπαναδρομολόγηση,\nνέα ανάθεση φορτηγού", constraint=false];
+REG -> CAN [label="Αποθηκάριος", style=dashed]; INP -> CAN [style=dashed]; CHK -> CAN [style=dashed];
+{rank=same; CAN; LOA}
+}
