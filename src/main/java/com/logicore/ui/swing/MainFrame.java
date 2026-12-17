@@ -30,7 +30,7 @@ public class MainFrame extends JFrame {
     private final List<JButton> navButtons = new ArrayList<>();
 
     public MainFrame(Services services, User user, Runnable onLogout) {
-        super("LogiCore 3PL");
+        super(services.store().isPersistent() ? "LogiCore 3PL" : "LogiCore 3PL · δεδομένα στη μνήμη (χωρίς βάση)");
         setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
 
         addSection(new CustomersSection(services, user), "Πελάτες");

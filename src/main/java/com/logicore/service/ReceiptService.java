@@ -43,7 +43,10 @@ public class ReceiptService {
 
     public void cancel(User by, Receipt receipt) {
         requireRole(by, User.Role.CLERK);
-        receipt.cancel();
+        store.transaction(() -> {
+            receipt.cancel();
+            store.update(receipt);
+        });
     }
 
     /**
@@ -69,17 +72,21 @@ public class ReceiptService {
         }
         checkFreePositions(created);
 
-        LocalDateTime now = LocalDateTime.now(clock);
-        for (Pallet p : created) {
-            StoragePosition pos = store.firstFreePosition(Zone.forPallet(p)).orElseThrow();
-            pos.assignPallet(p);
-            receipt.addPallet(p);
-            store.add(p);
-            PalletMovement m = new PalletMovement(p, MovementKind.IN, now, by);
-            m.setReceipt(receipt);
-            store.add(m);
-        }
-        receipt.markReceived(by);
+        // όλα μαζί σε μία συναλλαγή: παλέτες, θέσεις, κινήσεις εισόδου και κατάσταση παραλαβής
+        store.transaction(() -> {
+            LocalDateTime now = LocalDateTime.now(clock);
+            for (Pallet p : created) {
+                StoragePosition pos = store.firstFreePosition(Zone.forPallet(p)).orElseThrow();
+                pos.assignPallet(p);
+                receipt.addPallet(p);
+                store.add(p);
+                PalletMovement m = new PalletMovement(p, MovementKind.IN, now, by);
+                m.setReceipt(receipt);
+                store.add(m);
+            }
+            receipt.markReceived(by);
+            store.update(receipt);
+        });
         return created;
     }
 

@@ -63,7 +63,7 @@ public class OrderService {
                 throw new BusinessRuleException(e.getMessage());
             }
         }
-        return store.add(order);
+        return store.transaction(() -> store.add(order));    // παραγγελία, παλέτες και ιστορικό μαζί
     }
 
     /**
@@ -77,14 +77,17 @@ public class OrderService {
             throw new BusinessRuleException(order.getOrderCode() + ": δεν επιτρέπεται "
                     + order.getStatus().getLabel() + " → " + next.getLabel());
         }
-        if (next == OrderStatus.LOADED) {
-            load(by, order);
-        } else if (next == OrderStatus.NOT_DELIVERED) {
-            returnToWarehouse(by, order);
-        } else if (next == OrderStatus.IN_PROCESS && order.getStatus() == OrderStatus.NOT_DELIVERED) {
-            order.setTruck(null);   // επαναδρομολόγηση: χρειάζεται νέα ανάθεση φορτηγού
-        }
-        order.changeStatus(next, by);
+        store.transaction(() -> {
+            if (next == OrderStatus.LOADED) {
+                load(by, order);
+            } else if (next == OrderStatus.NOT_DELIVERED) {
+                returnToWarehouse(by, order);
+            } else if (next == OrderStatus.IN_PROCESS && order.getStatus() == OrderStatus.NOT_DELIVERED) {
+                order.setTruck(null);   // επαναδρομολόγηση: χρειάζεται νέα ανάθεση φορτηγού
+            }
+            order.changeStatus(next, by);
+            store.update(order);
+        });
     }
 
     /** Ακύρωση από τον Αποθηκάριο, μόνο πριν τη «Φορτώθηκε» (Τ18). */
@@ -110,7 +113,10 @@ public class OrderService {
             throw new BusinessRuleException("Το φορτηγό " + truck.getPlate() + " χωράει " + truck.getCapacity()
                     + " θέσεις, θα χρειαστούν " + load);
         }
-        order.setTruck(truck);
+        store.transaction(() -> {
+            order.setTruck(truck);
+            store.update(order);
+        });
     }
 
     /** Θέσεις που έχουν ήδη δεσμευτεί στο φορτηγό από άλλες παραγγελίες που δεν έχουν φορτωθεί. */
@@ -133,6 +139,7 @@ public class OrderService {
         for (Pallet p : order.getPallets()) {
             if (p.getPosition() != null) {
                 p.getPosition().release();
+                store.update(p);
             }
             PalletMovement m = new PalletMovement(p, MovementKind.OUT, now, by);
             m.setOrder(order);
@@ -146,6 +153,7 @@ public class OrderService {
         for (Pallet p : order.getPallets()) {
             StoragePosition pos = store.firstFreePosition(Zone.forPallet(p)).orElseThrow();
             pos.assignPallet(p);
+            store.update(p);
             PalletMovement m = new PalletMovement(p, MovementKind.RETURN, now, by);
             m.setOrder(order);
             store.add(m);

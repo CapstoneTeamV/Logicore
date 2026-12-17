@@ -43,6 +43,25 @@ public class Receipt {
     }
 
     /** Προσθέτει παλέτα στην παραλαβή και ενημερώνει και την παλέτα (pallet.receipt). */
+    /**
+     * Παραλαβή όπως είναι αποθηκευμένη στη βάση (για τον DAO): κρατά τον αρχικό χρόνο αναγγελίας
+     * και την κατάσταση, χωρίς να ξαναπεράσει από τους ελέγχους μετάβασης.
+     */
+    public static Receipt restore(Integer id, String code, Customer customer, int expectedPallets,
+                                  User createdBy, LocalDateTime announcedAt) {
+        Receipt r = new Receipt(code, customer, expectedPallets, createdBy);
+        r.receiptId = id;
+        r.announcedAt = requireNonNull(announcedAt, "Χρόνος αναγγελίας");
+        return r;
+    }
+
+    /** Κατάσταση και στοιχεία παραλαβής από τη βάση (για τον DAO). */
+    public void restoreState(ReceiptStatus loadedStatus, LocalDateTime loadedReceivedAt, User loadedReceivedBy) {
+        this.status = requireNonNull(loadedStatus, "Κατάσταση παραλαβής");
+        this.receivedAt = loadedReceivedAt;
+        this.receivedBy = loadedReceivedBy;
+    }
+
     public void addPallet(Pallet pallet) {
         requireNonNull(pallet, "Παλέτα");
         if (!pallet.getCustomer().equals(customer)) {

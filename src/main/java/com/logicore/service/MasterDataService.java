@@ -44,14 +44,17 @@ public class MasterDataService {
 
     public void setUserActive(User by, User target, boolean active) {
         requireRole(by, User.Role.ADMIN);
-        if (target == by && !active) {
+        if (target.getUsername().equalsIgnoreCase(by.getUsername()) && !active) {
             throw new BusinessRuleException("Δεν μπορείτε να απενεργοποιήσετε τον εαυτό σας");
         }
-        if (active) {
-            target.activate();
-        } else {
-            target.deactivate();
-        }
+        store.transaction(() -> {
+            if (active) {
+                target.activate();
+            } else {
+                target.deactivate();
+            }
+            store.update(target);
+        });
     }
 
     public StoragePosition addPosition(User by, String code, Zone zone) {

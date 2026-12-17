@@ -2,15 +2,15 @@
 -- LogiCore 3PL – Δεδομένα επίδειξης (ίδια με την DemoData.java) και
 -- ένα σενάριο: παραλαβή 3 παλετών, παραγγελία 2 παλετών, φόρτωση.
 -- Τρέχει μετά το logicore_db.sql (ρίζα του repository).
--- Οι κωδικοί χρηστών εδώ είναι ενδεικτικοί: η εφαρμογή γράφει "salt:hash".
+-- Κωδικός όλων των χρηστών: 1234 (αποθηκευμένος ως "salt:hash", όπως τον γράφει η εφαρμογή).
 -- =====================================================================
 USE logicore;
 
 INSERT INTO app_user (username, full_name, password_hash, role) VALUES
- ('admin',     'Γιώργος Αδάμου',     'demo:1234', 'ADMIN'),
- ('clerk',     'Μαρία Παπαδοπούλου', 'demo:1234', 'CLERK'),
- ('warehouse', 'Νίκος Αποθηκάρης',   'demo:1234', 'WAREHOUSE'),
- ('manager',   'Ελένη Διευθύντρια',  'demo:1234', 'MANAGER');
+ ('admin',     'Γιώργος Αδάμου',     'w5ddEpp/FQnWzGCHp+N6Qw==:CIJkqGNeWtVPRr4sg0xRS3yW1kxkNBVHPtT6+MNcXrk=', 'ADMIN'),
+ ('clerk',     'Μαρία Παπαδοπούλου', 'dkDd0uKtRVicAi0V1bVsSA==:6/nmc9UVWXKYjosO0JwRUv47GLGcL4/vwSCTBJuvSfI=', 'CLERK'),
+ ('warehouse', 'Νίκος Αποθηκάρης',   'T4pl2nwUF69H95Ckgg+8QA==:HQdwUtgPlMxfT98BrKkW9BCfz3malplMBqpXu80vy0w=', 'WAREHOUSE'),
+ ('manager',   'Ελένη Διευθύντρια',  'gvalDMPIV0CIs7tUGABLpA==:rynTeBhuvbiZUTMgFUuimgKdjNMvqzKRnZeWo3WuKFA=', 'MANAGER');
 
 INSERT INTO customer (customer_code, name, vat_number) VALUES
  (1001, 'Home Markt ΑΕ',      '094000001'),

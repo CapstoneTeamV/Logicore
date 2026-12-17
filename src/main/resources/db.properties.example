@@ -1,5 +1,6 @@
-# Αντέγραψε αυτό το αρχείο ως db.properties και βάλε τα δικά σου στοιχεία.
+# Αντέγραψε αυτό το αρχείο ως db.properties (εδώ ή στη ρίζα του project) και βάλε τα δικά σου στοιχεία.
 # Το db.properties ΔΕΝ ανεβαίνει στο Git (.gitignore).
+# Χωρίς db.properties η εφαρμογή τρέχει με δεδομένα στη μνήμη.
 db.url=jdbc:mysql://localhost:3306/logicore
 db.user=logicore
 db.password=CHANGE_ME

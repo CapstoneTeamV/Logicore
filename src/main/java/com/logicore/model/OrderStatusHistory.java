@@ -22,6 +22,16 @@ public class OrderStatusHistory {
         this.changedAt = LocalDateTime.now();
     }
 
+    /** Εγγραφή από τη βάση, με τον χρόνο που είχε αποθηκευτεί (για τον DAO). */
+    public OrderStatusHistory(CustomerOrder order, OrderStatus fromStatus, OrderStatus toStatus, User changedBy,
+                              LocalDateTime changedAt) {
+        this.order = order;
+        this.fromStatus = fromStatus;
+        this.toStatus = toStatus;
+        this.changedBy = changedBy;
+        this.changedAt = changedAt;
+    }
+
     public CustomerOrder getOrder() {
         return order;
     }
