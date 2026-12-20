@@ -22,7 +22,8 @@ public class Receipt {
     private User creator;
 
     // reveived_by
-    private User receiver;
+    // private User receiver;
+    // will be moved to orders class
 
     private ReceiptStatus.Status status;
 
@@ -41,12 +42,12 @@ public class Receipt {
         this.customer = customer;
 
         this.announcedAt = ZonedDateTime.now();
-        this.status = ReceiptStatus.Status.ANNOUNCED;
+        setStatus(ReceiptStatus.Status.ANNOUNCED);
     }
 
-    // public void addPallet(Pallet pallet) {
-    // pallets.add(pallet);
-    // }
+    public void addPallet(Pallet pallet) {
+    pallets.add(pallet);
+    }
 
     // Βοηθητικές συναρτήσεις για επικύρωση string & int (να μπουν σε βοηθητική
     // κλάση για να τις έχουν πρόσβαση εύκολα όλοι)
@@ -96,24 +97,30 @@ public class Receipt {
 
     // παραλαβή παραγγελίας
 
-    public void ReceiveReceipt(User receiver) {
+    public void ReceiveReceipt() {
         receivedAt = ZonedDateTime.now();
-        this.receiver = receiver;
-        this.status = ReceiptStatus.Status.RECEIVED;
+        setStatus(ReceiptStatus.Status.RECEIVED);
 
     }
 
+    public void CancellReceipt() {
+        setStatus(ReceiptStatus.Status.CANCELLED);
+    }
+
+    
     // Σε αναμονή για δημιουργεία createNewPallet
     public static Receipt createNewReceipt(User creator, Customer customer) {
         Receipt receipt = new Receipt(creator, customer);
         receipt.setReceiptCode(readString("Εισάγετε κωδικό παραλαβής: ", 3));
         // while (readBoolean("Θέλετε να εισάγετε παλλέτα;")) {
-        // Pallet pallet = Pallet.createNewPallet();
-        // receipt.addPallet(pallet);
+        // Pallet pallet = new Pallet(null, null, null, null, null, null)allet;
+       // receipt.addPallet(pallet);
         // }
         return receipt;
     }
-    // Getters
+
+   
+    // // Getters
 
     public int getReceiptId() {
         return receiptID;
@@ -131,9 +138,7 @@ public class Receipt {
         return creator;
     }
 
-    public User getReceiver() {
-        return receiver;
-    }
+
 
     public ZonedDateTime getAnnouncedAt() {
         return announcedAt;
@@ -165,11 +170,10 @@ public class Receipt {
         this.creator = creator;
     }
 
-    public void setReceiver(User receiver) {
-        this.receiver = receiver;
-    }
 
-    public void setStatus(ReceiptStatus.Status status) {
+
+    public final void setStatus(ReceiptStatus.Status status) {
+        // keep a record on database
         this.status = status;
     }
 
